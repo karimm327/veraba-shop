@@ -116,6 +116,7 @@
   <link href="menu-mobile.css" rel="stylesheet">
   <link href="footer.css" rel="stylesheet">
   <link href="cookies.css" rel="stylesheet">
+  <link href="pastilles.css" rel="stylesheet">
 </head>
 <body>
 
@@ -125,9 +126,9 @@
 <header class="vbnav">
 
   <div class="vbnav-info">
-    <span>Livraison offerte dès 50 € · Retours gratuits sous 30 jours</span>
+    <span>Livraison offerte dès 50 € · Retours sous 14 jours</span>
     <div class="vbnav-info-links">
-      <a href="aide.html">Aide</a><span>·</span><a href="localisation.html">Trouver un magasin</a>
+      <a href="aide.html">Aide</a><span>·</span><a href="aide.html#contact">Contact</a>
     </div>
   </div>
 
@@ -202,9 +203,9 @@
         <div class="vbnav-col"><h4>Vêtements <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Nouveautés</a><a href="shop.html">Best-sellers</a></div>
         <div class="vbnav-col"><h4>Hauts</h4>
-          <a href="shop.html">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
+          <a href="shop.html?cat=tshirts">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
         <div class="vbnav-col"><h4>Bas</h4>
-          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a><a href="shop.html">Joggings</a></div>
+          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a></div>
         <div class="vbnav-col"><h4>À la une</h4>
           <a href="shop.html">→ Nouveautés</a><a href="shop.html">→ Best-sellers</a><a href="shop.html">→ Éco-responsable</a><a href="shop.html" class="red">→ -30 % sur tout</a></div>
       </div>
@@ -221,7 +222,7 @@
     </div>
 
     <div class="vbnav-cat">
-      <a href="shop.html">Accessoires</a>
+      <a href="shop.html?cat=accessoires">Accessoires</a>
       <div class="vbnav-mega">
         <div class="vbnav-col"><h4>Accessoires <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Casquettes</a><a href="shop.html">Sacs</a><a href="shop.html">Chaussettes</a></div>
@@ -272,7 +273,6 @@
             <p class="text-muted small fw-bold mb-2">Tendances</p>
             <div class="d-flex flex-column gap-1">
                 <a href="#" class="text-dark text-decoration-none small py-1">🔥 T-Shirts</a>
-                <a href="#" class="text-dark text-decoration-none small py-1">🔥 Joggings</a>
                 <a href="#" class="text-dark text-decoration-none small py-1">🔥 Vestes</a>
             </div>
         </div>
@@ -415,9 +415,9 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
             <span>Panier</span><b class="vbm-badge" data-mirror="cart-count" style="display: none;">0</b>
           </a>
-          <a href="localisation.html" class="vbm-link">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-            <span>Trouver un magasin</span>
+          <a href="aide.html#contact" class="vbm-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+            <span>Contact</span>
           </a>
           <a href="aide.html" class="vbm-link">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="#111"/></svg>
@@ -778,12 +778,19 @@
   .shop-img-wrapper img {
     display: block;
     width: 100%;
-    height: 380px;
+    height: auto;
+    aspect-ratio: 1 / 1;
     object-fit: cover;
     object-position: center;
     transition: transform 0.4s ease;
   }
   .shop-card:hover .shop-img-wrapper img { transform: scale(1.03); }
+  /* Accessoires pas encore en vente */
+  .shop-card.bientot { cursor: default; }
+  .shop-card.bientot .shop-img-wrapper img { opacity: .55; filter: grayscale(.2); }
+  .shop-card.bientot:hover .shop-img-wrapper img { transform: none; }
+  .shop-card.bientot .product-price { color: #999; }
+  .badge-bientot { position: absolute; left: 12px; top: 12px; padding: 6px 12px; border-radius: 20px; background: #111; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
 
 
   .shop-card .btn-favorite {
@@ -827,6 +834,33 @@
     .shop-card .btn-favorite { width: 32px; height: 32px; bottom: 8px; right: 8px; }
     .shop-card .product-title { font-size: 0.85rem; }
   }
+
+  /* ---------- En-tête de la boutique (bannière, onglets, tri) ---------- */
+  .vbs-banniere { position: relative; display: flex; align-items: flex-end; height: 220px; overflow: hidden; background: #111; margin-bottom: 6px; }
+  .vbs-banniere img { position: absolute; right: 0; top: 0; width: 62%; height: 100%; object-fit: cover; opacity: .92; }
+  .vbs-banniere::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #111 38%, rgba(17,17,17,0) 75%); }
+  .vbs-banniere-txt { position: relative; z-index: 1; padding: 28px 32px; color: #fff; }
+  .vbs-banniere-txt small { font-size: 11px; font-weight: 800; letter-spacing: .14em; color: #bbb; }
+  .vbs-banniere-txt .shop-title { margin: 6px 0 4px; font-size: 2.4rem; font-weight: 900; color: #fff; letter-spacing: .01em; }
+  .vbs-banniere-txt p { margin: 0; color: #ccc; font-size: .9rem; }
+  .vbs-onglets { display: flex; gap: 26px; margin-top: 0; border-bottom: 1px solid #eee; overflow-x: auto; scrollbar-width: none; }
+  .vbs-onglets::-webkit-scrollbar { display: none; }
+  .vbs-onglets button { flex-shrink: 0; padding: 14px 0 12px; border: none; border-bottom: 2px solid transparent; background: none; font-size: .9rem; font-weight: 600; color: #777; white-space: nowrap; cursor: pointer; }
+  .vbs-onglets button:hover { color: #111; }
+  .vbs-onglets button.on { color: #111; border-bottom-color: #111; }
+  .vbs-ligne { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0 18px; font-size: .85rem; color: #666; }
+  .vbs-tri { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; color: #111; white-space: nowrap; }
+  .vbs-tri select { border: none; background: none; font: inherit; font-weight: 700; color: #111; cursor: pointer; padding: 2px 0; }
+  .vbs-tri select:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  #shop-grid [data-carte][hidden] { display: none !important; }
+  @media (max-width: 768px) {
+    .vbs-banniere { height: 150px; }
+    .vbs-banniere img { width: 70%; }
+    .vbs-banniere-txt { padding: 18px 18px; }
+    .vbs-banniere-txt .shop-title { font-size: 1.6rem; }
+    .vbs-banniere-txt p { font-size: .8rem; }
+    .vbs-onglets { gap: 20px; }
+  }
 </style>
 
     <div class="container-fluid mobile-px-3 my-4 my-md-5">
@@ -837,148 +871,198 @@
             </ol>
         </nav>
 
-        <div class="border-bottom pb-3 mb-4">
-            <h1 class="fw-bold mb-1 shop-title">Nos tee shirts</h1>
-            <p id="shop-count" class="text-muted m-0" style="font-size: 0.9rem;"></p>
+        <!-- En-tête : catégories (onglets) + nombre de produits et tri -->
+        <h1 class="visually-hidden">Boutique Varenba</h1>
+        <nav class="vbs-onglets" id="shop-onglets" aria-label="Catégories">
+            <button type="button" class="on" data-cat="tout">Tout</button>
+            <button type="button" data-cat="tshirts">T-shirts</button>
+            <button type="button" data-cat="sweats">Sweats &amp; vestes</button>
+            <button type="button" data-cat="jogging">Jogging</button>
+            <button type="button" data-cat="chaussettes">Chaussettes</button>
+            <button type="button" data-cat="accessoires">Accessoires</button>
+        </nav>
+        <div class="vbs-ligne">
+            <p id="shop-count" class="m-0"></p>
+            <label class="vbs-tri">Trier :
+                <select id="shop-tri">
+                    <option value="nouveautes">Nouveautés</option>
+                    <option value="prix-asc">Prix croissant</option>
+                    <option value="prix-desc">Prix décroissant</option>
+                </select>
+            </label>
         </div>
 
-        <!-- GRILLE : mêmes proportions que les carrousels de site.html (2 par ligne sur mobile et tablette, 4 sur grand écran) -->
-        <div id="shop-grid" class="row row-cols-2 row-cols-lg-4 g-2 g-md-4 mb-5">
-            <div class="col">
+        <!-- GRILLE : 2 par ligne sur mobile et tablette, 3 grandes cartes sur grand écran -->
+        <div id="shop-grid" class="row row-cols-2 row-cols-lg-3 g-2 g-md-4 mb-5">
+
+            <div class="col" data-carte data-cat="tshirts" data-prix="22.99" data-ordre="1">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=1">
-                    <img src="1.png" alt="T-shirt Varenba 1" loading="lazy">
+                  <a href="article.html?id=1&amp;couleur=Noir" data-carte-lien>
+                    <img src="tshirt-noir.webp" alt="T-shirt Varenba" loading="lazy" data-carte-img>
                   </a>
-                  <button class="btn-favorite" data-id="1" data-name="T-shirt Varenba" data-price="22.99€" data-img="1.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="1" data-name="T-shirt Varenba" data-price="22.99€" data-img="tshirt-noir.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
+                <div class="vbc-pastilles"><a class="vbc-pa on" href="article.html?id=1&amp;couleur=Noir" data-img="tshirt-noir.webp" style="--c:#111111" title="Noir" aria-label="T-shirt Varenba Noir"></a><a class="vbc-plus" href="article.html?id=1&amp;couleur=Noir" title="5 couleurs disponibles" aria-label="4 autres couleurs">+4</a></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=1&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">T-shirt Varenba</a></h5>
+                <p class="mb-2 text-muted product-desc">Coupe oversize · 5 couleurs</p>
                 <span class="product-price">22.99€</span>
               </div>
             </div>
-            <div class="col">
+
+                        <div class="col" data-carte data-cat="sweats" data-prix="39.99" data-ordre="2">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=2">
-                    <img src="2.png" alt="T-shirt Varenba 2" loading="lazy">
+                  <a href="article.html?id=10&amp;couleur=Noir" data-carte-lien>
+                    <img src="sweat-cap-sig-noir.webp" alt="Sweat à capuche Signature" loading="lazy" data-carte-img data-dos="veste-sig-noir-dos.webp">
                   </a>
-                  <button class="btn-favorite" data-id="2" data-name="T-shirt Varenba Classic" data-price="22.99€" data-img="2.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="10" data-name="Sweat à capuche Signature" data-price="39.99€" data-img="sweat-cap-sig-noir.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
-                <span class="product-price">22.99€</span>
+                <div class="vbc-pastilles" aria-hidden="true"></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=10&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Sweat à capuche Signature</a></h5>
+                <p class="mb-2 text-muted product-desc">VARENBA devant · grand VB dans le dos</p>
+                <span class="product-price">39.99€</span>
               </div>
             </div>
-            <div class="col">
+            <div class="col" data-carte data-cat="sweats" data-prix="44.99" data-ordre="3">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=3">
-                    <img src="3.png" alt="T-shirt Varenba 3" loading="lazy">
+                  <a href="article.html?id=24&amp;couleur=Noir" data-carte-lien>
+                    <img src="veste-zip-noir.webp" alt="Veste zippée Varenba" loading="lazy" data-carte-img>
                   </a>
-                  <button class="btn-favorite" data-id="3" data-name="T-shirt Varenba Edition" data-price="22.99€" data-img="3.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="24" data-name="Veste zippée Varenba" data-price="44.99€" data-img="veste-zip-noir.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
-                <span class="product-price">22.99€</span>
+                <div class="vbc-pastilles"><a class="vbc-pa on" href="article.html?id=24&amp;couleur=Noir" data-img="veste-zip-noir.webp" style="--c:#111111" title="Noir" aria-label="Veste zippée Varenba Noir"></a><a class="vbc-plus" href="article.html?id=24&amp;couleur=Noir" title="2 couleurs disponibles" aria-label="1 autres couleurs">+1</a></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=24&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Veste zippée Varenba</a></h5>
+                <p class="mb-2 text-muted product-desc">Capuche et zip intégral</p>
+                <span class="product-price">44.99€</span>
               </div>
             </div>
-            <div class="col">
+            <div class="col" data-carte data-cat="sweats" data-prix="49.99" data-ordre="4">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=4">
-                    <img src="4.png" alt="T-shirt Varenba 4" loading="lazy">
+                  <a href="article.html?id=25&amp;couleur=Noir" data-carte-lien>
+                    <img src="veste-sig-noir.webp" alt="Veste zippée Signature" loading="lazy" data-carte-img data-dos="veste-sig-noir-dos.webp">
                   </a>
-                  <button class="btn-favorite" data-id="4" data-name="T-shirt Varenba Edition 2" data-price="22.99€" data-img="4.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="25" data-name="Veste zippée Signature" data-price="49.99€" data-img="veste-sig-noir.webp" data-dos="veste-sig-noir-dos.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
-                <span class="product-price">22.99€</span>
+                <div class="vbc-pastilles"><a class="vbc-pa on" href="article.html?id=25&amp;couleur=Noir" data-img="veste-sig-noir.webp" data-dos="veste-sig-noir-dos.webp" style="--c:#111111" title="Noir" aria-label="Veste zippée Signature Noir"></a><a class="vbc-plus" href="article.html?id=25&amp;couleur=Noir" title="2 couleurs disponibles" aria-label="1 autres couleurs">+1</a></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=25&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Veste zippée Signature</a></h5>
+                <p class="mb-2 text-muted product-desc">VARENBA devant · grand VB dans le dos</p>
+                <span class="product-price">49.99€</span>
               </div>
             </div>
-            <div class="col">
+
+            <div class="col" data-carte data-cat="sweats" data-prix="39.99" data-ordre="5">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=6">
-                    <img src="5.png" alt="T-shirt Varenba 5" loading="lazy">
+                  <a href="article.html?id=26&amp;couleur=Noir" data-carte-lien>
+                    <img src="sweat-rond-noir.webp" alt="Sweat col rond Signature" loading="lazy" data-carte-img data-dos="sweat-rond-noir-dos.webp">
                   </a>
-                  <button class="btn-favorite" data-id="6" data-name="T-shirt Varenba Edition 4" data-price="22.99€" data-img="5.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="26" data-name="Sweat col rond Signature" data-price="39.99€" data-img="sweat-rond-noir.webp" data-dos="sweat-rond-noir-dos.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
-                <span class="product-price">22.99€</span>
+                <div class="vbc-pastilles" aria-hidden="true"></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=26&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Sweat col rond Signature</a></h5>
+                <p class="mb-2 text-muted product-desc">VARENBA devant · grand VB dans le dos</p>
+                <span class="product-price">39.99€</span>
               </div>
             </div>
-            <div class="col">
+
+            <div class="col" data-carte data-cat="jogging" data-prix="34.99" data-ordre="6">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=1">
-                    <img src="c.png" alt="T-shirt Varenba 6" loading="lazy">
+                  <a href="article.html?id=11&amp;couleur=Gris" data-carte-lien>
+                    <img src="jogging-gris.webp" alt="Jogging Varenba" loading="lazy" data-carte-img>
                   </a>
-                  <button class="btn-favorite" data-id="1" data-name="T-shirt Varenba" data-price="22.99€" data-img="c.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="11" data-name="Jogging Varenba" data-price="34.99€" data-img="jogging-gris.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
-                <span class="product-price">22.99€</span>
+                <div class="vbc-pastilles" aria-hidden="true"></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=11&amp;couleur=Gris" data-carte-lien class="text-dark text-decoration-none">Jogging Varenba</a></h5>
+                <p class="mb-2 text-muted product-desc">Coupe droite</p>
+                <span class="product-price">34.99€</span>
               </div>
             </div>
-            <div class="col">
+            <div class="col" data-carte data-cat="chaussettes" data-prix="14.99" data-ordre="7">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=1">
-                    <img src="x.png" alt="T-shirt Varenba 7" loading="lazy">
+                  <a href="article.html?id=23&amp;couleur=Blanc" data-carte-lien>
+                    <img src="chaussettes-blanc.webp" alt="Chaussettes Varenba" loading="lazy" data-carte-img>
                   </a>
-                  <button class="btn-favorite" data-id="1" data-name="T-shirt Varenba" data-price="22.99€" data-img="x.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="23" data-name="Chaussettes Varenba" data-price="14.99€" data-img="chaussettes-blanc.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
-                <span class="product-price">22.99€</span>
+                <div class="vbc-pastilles"><a class="vbc-pa on" href="article.html?id=23&amp;couleur=Blanc" data-img="chaussettes-blanc.webp" style="--c:#ffffff" title="Blanc" aria-label="Chaussettes Varenba Blanc"></a><a class="vbc-plus" href="article.html?id=23&amp;couleur=Blanc" title="2 couleurs disponibles" aria-label="1 autres couleurs">+1</a></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=23&amp;couleur=Blanc" data-carte-lien class="text-dark text-decoration-none">Chaussettes Varenba</a></h5>
+                <p class="mb-2 text-muted product-desc">Lot de 3 paires</p>
+                <span class="product-price">14.99€</span>
               </div>
             </div>
-            <div class="col">
+            <div class="col" data-carte data-cat="accessoires" data-prix="30.00" data-ordre="8">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=2">
-                    <img src="xx.png" alt="T-shirt Varenba 8" loading="lazy">
+                  <a href="article.html?id=20&amp;couleur=Noir" data-carte-lien>
+                    <img src="gourde-exclu.webp" alt="Gourde VB" loading="lazy" data-carte-img>
                   </a>
-                  <button class="btn-favorite" data-id="2" data-name="T-shirt Varenba Classic" data-price="22.99€" data-img="xx.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="20" data-name="Gourde VB" data-price="30.00€" data-img="gourde-exclu.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
-                <span class="product-price">22.99€</span>
+                <div class="vbc-pastilles" aria-hidden="true"></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=20&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Gourde VB</a></h5>
+                <p class="mb-2 text-muted product-desc">Noire · édition limitée</p>
+                <span class="product-price">30.00€</span>
               </div>
             </div>
-            <div class="col">
+
+            <div class="col" data-carte data-cat="accessoires" data-prix="30.00" data-ordre="9">
               <div class="shop-card">
                 <div class="shop-img-wrapper mb-2">
-                  <a href="article.html?id=3">
-                    <img src="xxx.png" alt="T-shirt Varenba 9" loading="lazy">
+                  <a href="article.html?id=21&amp;couleur=Noir" data-carte-lien>
+                    <img src="sac-exclu.webp" alt="Sac à dos VB" loading="lazy" data-carte-img>
                   </a>
-                  <button class="btn-favorite" data-id="3" data-name="T-shirt Varenba Edition" data-price="22.99€" data-img="xxx.png" aria-label="Ajouter aux favoris">
+                  <button class="btn-favorite" data-id="21" data-name="Sac à dos VB" data-price="30.00€" data-img="sac-exclu.webp" aria-label="Ajouter aux favoris">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                   </button>
                 </div>
-                <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-                <p class="mb-2 text-muted product-desc">T-shirt Varenba classique</p>
-                <span class="product-price">22.99€</span>
+                <div class="vbc-pastilles" aria-hidden="true"></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=21&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Sac à dos VB</a></h5>
+                <p class="mb-2 text-muted product-desc">Noir · fermeture enroulable</p>
+                <span class="product-price">30.00€</span>
               </div>
             </div>
+
+            <div class="col" data-carte data-cat="accessoires" data-prix="30.00" data-ordre="10">
+              <div class="shop-card">
+                <div class="shop-img-wrapper mb-2">
+                  <a href="article.html?id=22&amp;couleur=Noir" data-carte-lien>
+                    <img src="saccoche-exclu.webp" alt="Sacoche VB" loading="lazy" data-carte-img>
+                  </a>
+                  <button class="btn-favorite" data-id="22" data-name="Sacoche VB" data-price="30.00€" data-img="saccoche-exclu.webp" aria-label="Ajouter aux favoris">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                  </button>
+                </div>
+                <div class="vbc-pastilles" aria-hidden="true"></div>
+                <h5 class="mb-1 product-title"><a href="article.html?id=22&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Sacoche VB</a></h5>
+                <p class="mb-2 text-muted product-desc">Noir · bandoulière réglable</p>
+                <span class="product-price">30.00€</span>
+              </div>
+            </div>
+
+
+        
         </div>
     </div>
     </div>
@@ -1010,15 +1094,15 @@
       <button type="button" class="vbf-col-title" aria-expanded="false">BOUTIQUE<span>+</span></button>
       <div class="vbf-col-links">
         <a href="shop.html">Nouveautés</a>
-        <a href="shop.html">T-shirts</a>
-        <a href="shop.html">Sweats et joggings</a>
-        <a href="shop.html">Les sacs</a>
+        <a href="shop.html?cat=tshirts">T-shirts</a>
+        <a href="shop.html?cat=sweats">Sweats et vestes</a>
+        <a href="shop.html?cat=accessoires">Accessoires</a>
       </div>
     </div>
     <div class="vbf-col">
       <button type="button" class="vbf-col-title" aria-expanded="false">VARENBA<span>+</span></button>
       <div class="vbf-col-links">
-        <a href="localisation.html">Trouver un magasin</a>
+        <a href="aide.html#contact">Contact</a>
         <a href="cgu.html">Conditions générales</a>
         <a href="confidentialite.html">Confidentialité</a>
         <a href="#" data-cookies-open>Gérer les cookies</a>
@@ -1300,8 +1384,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try { return JSON.parse(localStorage.getItem(CLE_FAVORIS)) || []; } catch (e) { return []; }
   }
 
-  const nb = grid.querySelectorAll(".shop-card").length;
-  document.getElementById("shop-count").textContent = `${nb} article${nb > 1 ? "s" : ""}`;
+  // (le nombre de produits est affiché par le script des catégories, plus bas)
 
   // Même format que le reste du site (id, name, price, img)
   grid.addEventListener("click", e => {
@@ -1323,7 +1406,41 @@ document.addEventListener("DOMContentLoaded", () => {
 <script src="nav-pc.js"></script>
 <script src="footer.js"></script>
 <script src="cookies.js"></script>
+<script src="pastilles.js"></script>
 <script src="menu-mobile.js"></script>
 <script src="favoris-badge.js"></script>
+
+<script>
+// ---------------------- Boutique : catégories (onglets) et tri ---------------------- //
+(function () {
+  const grid = document.getElementById("shop-grid");
+  const cartes = [...grid.querySelectorAll("[data-carte]")];
+  const onglets = document.querySelectorAll("#shop-onglets button");
+  const tri = document.getElementById("shop-tri");
+  // ?cat=sweats dans l'adresse ouvre directement la bonne catégorie (liens du menu)
+  let cat = new URLSearchParams(location.search).get("cat") || "tout";
+  if (![...onglets].some(b => b.dataset.cat === cat)) cat = "tout";
+
+  function afficher() {
+    onglets.forEach(b => { const on = b.dataset.cat === cat; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "true" : "false"); });
+    const visibles = cartes.filter(c => cat === "tout" || c.dataset.cat === cat);
+    cartes.forEach(c => { c.hidden = !visibles.includes(c); });
+    const cle = tri.value;
+    [...cartes].sort((a, b) => cle === "prix-asc" ? a.dataset.prix - b.dataset.prix
+      : cle === "prix-desc" ? b.dataset.prix - a.dataset.prix
+      : a.dataset.ordre - b.dataset.ordre).forEach(c => grid.appendChild(c));
+    document.getElementById("shop-count").textContent = `${visibles.length} produit${visibles.length > 1 ? "s" : ""}`;
+  }
+  onglets.forEach(b => b.addEventListener("click", () => {
+    cat = b.dataset.cat;
+    const u = new URL(location.href);
+    if (cat === "tout") u.searchParams.delete("cat"); else u.searchParams.set("cat", cat);
+    history.replaceState(null, "", u);
+    afficher();
+  }));
+  tri.addEventListener("change", afficher);
+  afficher();
+})();
+</script>
 </body>
 </html>

@@ -494,7 +494,7 @@
     const apresRemise = sousTotal - remise;
     // Tarifs de livraison : prix et montant à partir duquel elle est offerte (à ajuster ici)
     const TARIFS_LIVRAISON = {
-      relais: { prix: 5, offerteDes: 25 },    // même règle que le panier
+      relais: { prix: 5, offerteDes: 50 },    // même règle que le panier et le serveur
       domicile: { prix: 6.9, offerteDes: 50 }
     };
     const modeChoisi = () => (document.querySelector('input[name="modeLivraison"]:checked') || {}).value || "relais";
@@ -697,9 +697,20 @@
         const res = await fetch("/pay", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paymentMethodId, amount: Math.round(currentAmount * 100), items: panier, livraison, enregistrerCarte: !carteChoisie && document.getElementById("enregistrerCarte").checked })
+          body: JSON.stringify({ paymentMethodId, amount: Math.round(currentAmount * 100), items: panier, livraison, codePromo: promo ? "VB10" : "", enregistrerCarte: !carteChoisie && document.getElementById("enregistrerCarte").checked })
         });
-        const result = await res.json();
+        let result = await res.json();
+
+        // La banque demande une validation (3D Secure : code SMS, appli bancaire…) : Stripe ouvre sa fenêtre
+        if (result.success && result.requiresAction) {
+          await stripe.handleNextAction({ clientSecret: result.clientSecret }).catch(() => {});
+          // Que la validation ait réussi ou non, c'est le serveur qui vérifie chez Stripe
+          const r2 = await fetch("/pay/confirmer", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ numero: result.numero })
+          });
+          result = await r2.json();
+        }
         if (!result.success) { chargement(false); return notif(result.message || "Erreur lors du paiement", "erreur", "Paiement refusé"); }
 
         localStorage.removeItem("vigoblue_cart_total");

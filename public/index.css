@@ -1294,7 +1294,7 @@ body {
 }
 .vb-bags-side { width: 270px; flex-shrink: 0; }
 .vb-bags-kick { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: #999; }
-.vb-bags-title { margin: 0 0 14px; font-size: 40px; font-weight: 900; line-height: 1; letter-spacing: -0.01em; color: #fff; }
+.vb-bags-title { margin: 0 0 14px; font-size: 34px; overflow-wrap: anywhere; font-weight: 900; line-height: 1; letter-spacing: -0.01em; color: #fff; }
 .vb-bags-text { margin: 0 0 22px !important; font-size: 14px !important; line-height: 1.5; color: #aaa !important; }
 .vb-bags-btn {
   display: inline-block;
@@ -1345,3 +1345,79 @@ body {
   .vb-bags-grid::-webkit-scrollbar { display: none; }
   .vb-bag-card { flex: 0 0 62%; }
 }
+
+/* ==========================================
+   Cartes produits des carrousels : format carré partout (PC, tablette, mobile).
+   Les photos produits sont carrées : rien n'est coupé (avant, les chaussettes
+   qui remplissent toute la photo étaient rognées sur les côtés).
+   ========================================== */
+#Tshirt .productContainer .product-custom-img,
+#Sweats .productContainer .product-custom-img,
+.productContainer .product-custom-img {
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: cover !important;
+}
+
+/* ==========================================
+   Pub « produit en vedette » (veste zippée) : fond gris = fond de la photo,
+   photo du produit à droite, texte foncé à gauche
+   ========================================== */
+.vb-pub-produit .vb-pub-lien { background: #dedede; color: #111; overflow: hidden; }
+.vb-pub-produit .vb-pub-lien::before { display: none; }
+.vb-pub-produit .vb-pub-photo { position: absolute; right: 4%; bottom: 0; height: 100%; width: 55%; object-fit: contain; object-position: center bottom; transition: transform .5s ease; }
+.vb-pub-produit .vb-pub-lien:hover .vb-pub-photo { transform: scale(1.03); }
+.vb-pub-produit .vb-pub-texte { top: 50%; bottom: auto; transform: translateY(-50%); max-width: 440px; }
+.vb-pub-produit .vb-pub-kick { display: inline-block; margin-bottom: 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #555; }
+.vb-pub-produit .vb-pub-titre { color: #111; }
+.vb-pub-produit .vb-pub-sous { color: #444 !important; }
+.vb-pub-produit .vb-pub-btn { background: #111; color: #fff; }
+.vb-pub-produit .vb-pub-lien:hover .vb-pub-btn { background: #333; }
+@media (max-width: 991.98px) {
+  .vb-pub-produit .vb-pub-lien { aspect-ratio: auto; display: flex; flex-direction: column; background-image: none; }
+  .vb-pub-produit .vb-pub-photo { position: static; width: 100%; height: auto; aspect-ratio: 1 / 1; }
+  .vb-pub-produit .vb-pub-texte { position: static; transform: none; max-width: none; padding: 22px 16px 6px; }
+  .vb-pub-produit .vb-pub-kick { font-size: 11px; margin-bottom: 8px; }
+}
+/* 2e pub produit, inversée : photo à gauche, texte à droite */
+.vb-pub-inverse { margin-top: 0; }
+.vb-pub-inverse .vb-pub-photo { right: auto; left: 2%; width: 62%; object-position: center; }
+.vb-pub-inverse .vb-pub-texte { left: auto; right: 6%; max-width: 400px; }
+@media (max-width: 991.98px) {
+  .vb-pub-inverse .vb-pub-photo { aspect-ratio: 16 / 9; width: 100%; }
+}
+
+/* ==========================================
+   Diapo d'accueil « produit » (veste zippée) : fond gris = fond de la photo,
+   veste à droite, texte foncé à gauche ; sur mobile la veste passe au-dessus
+   ========================================== */
+.vb-hero-produit { position: relative; background: #dedede; overflow: hidden; }
+.vb-hero-produit .vb-hero-photo { position: absolute; right: 6%; top: 50%; transform: translateY(-50%); height: 88%; width: auto; max-width: 55%; object-fit: contain; }
+.vb-hero-produit .carousel-caption { z-index: 2; }
+.vb-hero-produit .image-text { color: #111 !important; text-shadow: none !important; }
+.vb-hero-produit p { color: #444 !important; opacity: 1 !important; }
+.vb-hero-kick { margin-bottom: 10px; font-size: 12px; font-weight: 800; letter-spacing: .18em; color: #555; }
+@media (max-width: 767.98px) {
+  .vb-hero-produit .vb-hero-photo { right: 50%; top: 6%; transform: translateX(50%); height: 52%; max-width: 90%; }
+  .vb-hero-produit .carousel-caption { left: 0 !important; right: 0 !important; bottom: 4% !important; padding: 0 20px 24px !important; }
+  .vb-hero-produit .image-text { font-size: 1.9rem !important; }
+}
+
+/* Tuile « Collection vestes » : photo produit entière sur fond gris (pas rognée), texte foncé */
+.image-wrapper.vb-tuile-produit { background: #dedede; }
+.image-wrapper.vb-tuile-produit img { object-fit: contain !important; padding: 6% 4% 18%; background: #dedede; box-shadow: none; }
+.vb-tuile-produit .image-textt { color: #111 !important; text-shadow: none !important; }
+.vb-tuile-produit .btn-decouvrirr { background: #111 !important; color: #fff !important; border-color: #111 !important; }
+
+/* Cartes de l'exclusivité : même style que les cartes produits (pas de cadre,
+   photo carrée, nom en majuscules, description, prix en gras) — texte blanc sur le fond noir */
+.vb-bag-card { background: transparent; border: none; border-radius: 0; box-shadow: none; overflow: visible; }
+.vb-bag-img { border-radius: 0; background: #f2f2f2; }
+.vb-bag-card .btn-favorite { width: 40px; height: 40px; right: 12px; bottom: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.vb-bag-info { padding: 16px 0 0; }
+.vb-bag-name { color: #fff !important; font-size: 17px; font-weight: 400; text-transform: uppercase; letter-spacing: .04em; }
+.vb-bag-desc { color: rgba(255, 255, 255, .85); font-size: 14px; margin: 4px 0 10px; }
+.vb-bag-price { color: #fff; font-size: 15px; font-weight: 700; }
+@media (max-width: 991.98px) { .vb-bag-name { font-size: 14px; } .vb-bag-desc { font-size: 12px; } }

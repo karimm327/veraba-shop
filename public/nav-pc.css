@@ -25,6 +25,8 @@
 }
 .vbnav-info a:hover { color: #111; text-decoration: underline; }
 .vbnav-info-links { display: flex; gap: 8px; }
+/* message « Livraison offerte… » en gras pour qu'il se voie mieux */
+.vbnav-info > span:first-child { font-weight: 700; color: #333; }
 
 /* --- 2. Univers / logo / icônes --- */
 .vbnav-main {

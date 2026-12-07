@@ -118,6 +118,44 @@
 
 </style>
   <link href="cookies.css" rel="stylesheet">
+<script>/* Échappe un texte avant de l'insérer dans le HTML (anti-injection de script) */function vbEsc(t){return String(t==null?"":t).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]))}</script>
+<style>
+  /* Choix de la couleur (miniatures) */
+  .vbp-couleurs { margin-bottom: 4px; }
+  .vbp-colors { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .vbp-color { width: 76px; height: 76px; padding: 2px; border: 1px solid #ddd; background: #f4f4f4; cursor: pointer; border-radius: 0; }
+  .vbp-color img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vbp-color:hover { border-color: #111; }
+  .vbp-color.selected { border: 2px solid #111; padding: 1px; }
+  .vbp-color.epuise { opacity: .45; }
+  @media (max-width: 576px) { .vbp-color { width: 64px; height: 64px; } }
+</style>
+  <link href="pastilles.css" rel="stylesheet">
+<style>
+  /* Avis clients */
+  .vbp-note { display: inline-flex; align-items: center; gap: 6px; margin: -4px 0 14px; font-size: 13px; color: #111; text-decoration: none; }
+  .vbp-note:hover { text-decoration: underline; }
+  .vbp-etoiles { color: #111; letter-spacing: 1px; font-size: 15px; white-space: nowrap; }
+  .vbp-etoiles .vide { color: #d0d0d0; }
+  .avis-resume { display: flex; gap: 22px; align-items: center; padding-bottom: 14px; border-bottom: 1px solid #eee; margin-bottom: 4px; }
+  .avis-moy { text-align: center; min-width: 90px; }
+  .avis-moy b { display: block; font-size: 34px; font-weight: 900; line-height: 1; }
+  .avis-moy small { color: #777; font-size: 12px; }
+  .avis-barres { flex: 1; font-size: 12px; color: #555; }
+  .avis-barre { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .avis-barre i { flex: 1; height: 6px; border-radius: 3px; background: #eee; position: relative; overflow: hidden; }
+  .avis-barre i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: #111; }
+  .avis-coupe { margin: 10px 0 0; font-size: 13px; color: #444; }
+  .avis-item { padding: 14px 0; border-bottom: 1px solid #eee; }
+  .avis-item:last-of-type { border-bottom: none; }
+  .avis-tete { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .avis-auteur { font-size: 13px; font-weight: 700; }
+  .avis-verifie { margin-left: 6px; font-size: 11px; font-weight: 700; color: #1f7a3d; }
+  .avis-meta { margin: 2px 0 6px; font-size: 12px; color: #888; }
+  .avis-texte { margin: 0; font-size: 14px; line-height: 1.5; color: #222; white-space: pre-line; }
+  .avis-info { margin: 12px 0 0; font-size: 12px; color: #888; line-height: 1.5; }
+  .avis-plus { margin-top: 8px; padding: 8px 16px; border: 1px solid #ccc; border-radius: 30px; background: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+</style>
 </head>
 
 <body>
@@ -127,9 +165,9 @@
 <header class="vbnav">
 
   <div class="vbnav-info">
-    <span>Livraison offerte dès 50 € · Retours gratuits sous 30 jours</span>
+    <span>Livraison offerte dès 50 € · Retours sous 14 jours</span>
     <div class="vbnav-info-links">
-      <a href="aide.html">Aide</a><span>·</span><a href="localisation.html">Trouver un magasin</a>
+      <a href="aide.html">Aide</a><span>·</span><a href="aide.html#contact">Contact</a>
     </div>
   </div>
 
@@ -204,9 +242,9 @@
         <div class="vbnav-col"><h4>Vêtements <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Nouveautés</a><a href="shop.html">Best-sellers</a></div>
         <div class="vbnav-col"><h4>Hauts</h4>
-          <a href="shop.html">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
+          <a href="shop.html?cat=tshirts">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
         <div class="vbnav-col"><h4>Bas</h4>
-          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a><a href="shop.html">Joggings</a></div>
+          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a></div>
         <div class="vbnav-col"><h4>À la une</h4>
           <a href="shop.html">→ Nouveautés</a><a href="shop.html">→ Best-sellers</a><a href="shop.html">→ Éco-responsable</a><a href="shop.html" class="red">→ -30 % sur tout</a></div>
       </div>
@@ -223,7 +261,7 @@
     </div>
 
     <div class="vbnav-cat">
-      <a href="shop.html">Accessoires</a>
+      <a href="shop.html?cat=accessoires">Accessoires</a>
       <div class="vbnav-mega">
         <div class="vbnav-col"><h4>Accessoires <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Casquettes</a><a href="shop.html">Sacs</a><a href="shop.html">Chaussettes</a></div>
@@ -274,7 +312,6 @@
             <p class="text-muted small fw-bold mb-2">Tendances</p>
             <div class="d-flex flex-column gap-1">
                 <a href="#" class="text-dark text-decoration-none small py-1">🔥 T-Shirts</a>
-                <a href="#" class="text-dark text-decoration-none small py-1">🔥 Joggings</a>
                 <a href="#" class="text-dark text-decoration-none small py-1">🔥 Vestes</a>
             </div>
         </div>
@@ -439,9 +476,9 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
             <span>Panier</span><b class="vbm-badge" data-mirror="cart-count" style="display: none;">0</b>
           </a>
-          <a href="localisation.html" class="vbm-link">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-            <span>Trouver un magasin</span>
+          <a href="aide.html#contact" class="vbm-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+            <span>Contact</span>
           </a>
           <a href="aide.html" class="vbm-link">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="#111"/></svg>
@@ -661,15 +698,6 @@ footer .container-fluid {
           <div class="thumbnail-item border border-dark p-1 cursor-pointer active" style="border-radius: 0 !important;">
             <img class="product-db-img img-fluid w-100 object-fit-cover" alt="Vue 1" style="height: 60px;">
           </div>
-          <div class="thumbnail-item border p-1 cursor-pointer" style="border-radius: 0 !important;">
-            <img src="www.png" class="img-fluid w-100 object-fit-cover" alt="Vue 2 (Dos)" style="height: 60px;">
-          </div>
-          <div class="thumbnail-item border p-1 cursor-pointer" style="border-radius: 0 !important;">
-            <img src="www.png" class="img-fluid w-100 object-fit-cover" alt="Vue 3 (Détail)" style="height: 60px;">
-          </div>
-          <div class="thumbnail-item border p-1 cursor-pointer" style="border-radius: 0 !important;">
-            <img src="www.png" class="img-fluid w-100 object-fit-cover" alt="Vue 4" style="height: 60px;">
-          </div>
         </div>
 
         <!-- Grande image principale (Zéro border-radius, fond blanc, flèches & badge) -->
@@ -699,8 +727,14 @@ footer .container-fluid {
         <h1 id="product-ref" class="vbp-title">T-shirt Varenba</h1>
         <p class="vbp-sub" id="product-desc"></p>
         <div id="product-price" class="vbp-price">22,99 €</div>
+        <a href="#avis" class="vbp-note" id="vbpNote" hidden></a>
 
-        <section class="taille">
+        <section class="vbp-couleurs" id="vbpCouleurs" hidden>
+          <div class="vbp-label"><span>Couleur : <b id="vbpColorLabel"></b></span></div>
+          <div class="vbp-colors" id="color-container" role="radiogroup" aria-label="Couleur"></div>
+        </section>
+
+        <section class="taille" id="vbpTailles">
           <div class="vbp-label"><span>Taille : <b id="vbpSizeLabel">S</b></span><a href="guideproduct.html">Guide des tailles</a></div>
           <div class="vbp-sizes" id="size-container">
             <button type="button" class="btn vbp-size" data-size="XS">XS</button>
@@ -709,6 +743,7 @@ footer .container-fluid {
             <button type="button" class="btn vbp-size" data-size="L">L</button>
             <button type="button" class="btn vbp-size" data-size="XL">XL</button>
             <button type="button" class="btn vbp-size" data-size="XXL">XXL</button>
+            <button type="button" class="btn vbp-size" data-size="Unique" hidden>Unique</button>
           </div>
           <p class="vbp-hint" id="vbpHint" hidden></p>
         </section>
@@ -721,7 +756,7 @@ footer .container-fluid {
 
         <div class="vbp-trust">
           <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/></svg> Livraison offerte dès 50 €</span>
-          <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Retours gratuits 30 jours</span>
+          <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg> Retours sous 14 jours</span>
           <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg> Paiement sécurisé</span>
         </div>
 
@@ -736,11 +771,11 @@ footer .container-fluid {
           </div>
           <div class="vbp-acc">
             <button type="button" class="vbp-acc-head collapsed" data-bs-toggle="collapse" data-bs-target="#livraison" aria-expanded="false"><span>Livraison et retours</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
-            <div id="livraison" class="collapse"><div class="vbp-acc-body">Livraison offerte dès 50 € d'achat, sinon les frais s'affichent au moment du paiement. Retours gratuits sous 30 jours. <a href="aide.html">En savoir plus</a></div></div>
+            <div id="livraison" class="collapse"><div class="vbp-acc-body">Livraison offerte dès 50 € d'achat, sinon les frais s'affichent au moment du paiement. Retours sous 14 jours. <a href="aide.html">En savoir plus</a></div></div>
           </div>
           <div class="vbp-acc">
-            <button type="button" class="vbp-acc-head collapsed" data-bs-toggle="collapse" data-bs-target="#avis" aria-expanded="false"><span>Avis <small>Sois le premier à donner ton avis</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
-            <div id="avis" class="collapse"><div class="vbp-acc-body">Aucun avis pour l'instant.</div></div>
+            <button type="button" class="vbp-acc-head collapsed" data-bs-toggle="collapse" data-bs-target="#avis" aria-expanded="false"><span>Avis <small id="vbpAvisResume">Sois le premier à donner ton avis</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div id="avis" class="collapse"><div class="vbp-acc-body" id="vbpAvisListe">Aucun avis pour l'instant.</div></div>
           </div>
         </div>
 
@@ -787,17 +822,17 @@ async function loadCart() {
         card.innerHTML = `
         <div class="row align-items-center g-3">
             <div class="col-4 col-md-2 text-center">
-                <img src="${product.image}" class="object-fit-contain" alt="${product.ref}" style="width: 95px; height: 95px;">
+                <img src="${vbEsc(product.image)}" class="object-fit-contain" alt="${vbEsc(product.ref)}" style="width: 95px; height: 95px;">
             </div>
 
             <div class="col-8 col-md-4">
-                <h6 class="fw-bold mb-1 text-dark fs-6" style="letter-spacing: -0.01em;">${product.ref}</h6>
+                <h6 class="fw-bold mb-1 text-dark fs-6" style="letter-spacing: -0.01em;">${vbEsc(product.ref)}</h6>
                 <div class="my-2 d-flex flex-wrap gap-2">
                     <span class="badge bg-light text-secondary border fw-normal px-2 py-1 rounded-pill" style="font-size: 0.72rem;">
-                        Couleur : ${product.couleur || product.color || 'Non spécifiée'}
+                        Couleur : ${vbEsc(product.couleur || product.color || 'Non spécifiée')}
                     </span>
                     <span class="badge bg-light text-secondary border fw-normal px-2 py-1 rounded-pill" style="font-size: 0.72rem;">
-                        Taille : ${product.taille ? product.taille : (product.size ? product.size : 'Non spécifiée')}
+                        Taille : ${vbEsc(product.taille ? product.taille : (product.size ? product.size : 'Non spécifiée'))}
                     </span>
                 </div>
             </div>
@@ -805,14 +840,14 @@ async function loadCart() {
             <div class="col-6 col-md-3">
                 <div class="d-inline-flex align-items-center bg-light rounded-pill p-1 border">
                     <button class="quantity-btn minus btn btn-sm btn-link text-dark text-decoration-none px-2 py-0 shadow-none" style="font-size: 1rem;">−</button>
-                    <input type="text" class="quantity-input form-control form-control-sm text-center border-0 bg-transparent fw-semibold text-dark p-0" value="${product.quantity}" min="1" data-id="${product.id}" style="width: 30px;" readonly>
+                    <input type="text" class="quantity-input form-control form-control-sm text-center border-0 bg-transparent fw-semibold text-dark p-0" value="${vbEsc(product.quantity)}" min="1" data-id="${vbEsc(product.id)}" style="width: 30px;" readonly>
                     <button class="quantity-btn plus btn btn-sm btn-link text-dark text-decoration-none px-2 py-0 shadow-none" style="font-size: 1rem;">+</button>
                 </div>
             </div>
 
             <div class="col-6 col-md-3 d-flex align-items-center justify-content-between justify-content-md-end gap-3">
                 <span class="product-total fw-bold text-dark fs-6">${totalProduct.toFixed(2)}€</span>
-                <button class="btn btn-link text-muted p-0 remove-btn hover-danger transition-all" data-id="${product.id}" title="Supprimer">
+                <button class="btn btn-link text-muted p-0 remove-btn hover-danger transition-all" data-id="${vbEsc(product.id)}" title="Supprimer">
                     <i class="fas fa-trash-can" style="font-size: 1rem;"></i>
                 </button>
             </div>
@@ -1270,83 +1305,139 @@ document.addEventListener("DOMContentLoaded", () => {
   </div>
   
   <div class="d-flex overflow-auto gap-3 pb-3 productContainer" style="scroll-behavior: smooth;">
-  
-     <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;">
+
+    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;" data-carte>
       <div class="position-relative w-100">
         <div class="position-relative overflow-hidden mb-2">
-          <a href="article.html?id=1">
-            <img src="c.png" class="img-fluid product-custom-img" alt="T-shirt Varenba 1">
+          <a href="article.html?id=1&amp;couleur=Noir" data-carte-lien>
+            <img src="tshirt-noir.webp" class="img-fluid product-custom-img" alt="T-shirt Varenba" data-carte-img>
           </a>
-          <button class="btn-favorite" data-id="1" data-name="T-shirt Varenba" data-price="22.99€" data-img="s.png" aria-label="Ajouter aux favoris">
+          <button class="btn-favorite" data-id="1" data-name="T-shirt Varenba" data-price="22.99€" data-img="tshirt-noir.webp" aria-label="Ajouter aux favoris">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
           </button>
         </div>
-        <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-        <p class="mb-2 text-muted">T-shirt Varenba classique</p>
+        <div class="vbc-pastilles"><a class="vbc-pa on" href="article.html?id=1&amp;couleur=Noir" data-img="tshirt-noir.webp" style="--c:#111111" title="Noir" aria-label="T-shirt Varenba Noir"></a><a class="vbc-plus" href="article.html?id=1&amp;couleur=Noir" title="5 couleurs disponibles" aria-label="4 autres couleurs">+4</a></div>
+        <h5 class="mb-1 product-title"><a href="article.html?id=1&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">T-shirt Varenba</a></h5>
+        <p class="mb-2 text-muted">Coupe oversize · 5 couleurs</p>
         <div class="d-flex justify-content-start align-items-center">
           <span class="product-price">22.99€</span>
         </div>
       </div>
     </div>
 
-    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;">
+        <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;" data-carte>
       <div class="position-relative w-100">
         <div class="position-relative overflow-hidden mb-2">
-          <a href="article.html?id=1">
-            <img src="x.png" class="img-fluid product-custom-img" alt="T-shirt Varenba 1">
+          <a href="article.html?id=10&amp;couleur=Noir" data-carte-lien>
+            <img src="sweat-cap-sig-noir.webp" class="img-fluid product-custom-img" alt="Sweat à capuche Signature" data-carte-img data-dos="veste-sig-noir-dos.webp">
           </a>
-          <button class="btn-favorite" data-id="1" data-name="T-shirt Varenba" data-price="22.99€" data-img="s.png" aria-label="Ajouter aux favoris">
+          <button class="btn-favorite" data-id="10" data-name="Sweat à capuche Signature" data-price="39.99€" data-img="sweat-cap-sig-noir.webp" aria-label="Ajouter aux favoris">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
           </button>
         </div>
-        <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-        <p class="mb-2 text-muted">T-shirt Varenba classique</p>
+        <div class="vbc-pastilles" aria-hidden="true"></div>
+        <h5 class="mb-1 product-title"><a href="article.html?id=10&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Sweat à capuche Signature</a></h5>
+        <p class="mb-2 text-muted">VARENBA devant · grand VB dans le dos</p>
         <div class="d-flex justify-content-start align-items-center">
-          <span class="product-price">22.99€</span>
+          <span class="product-price">39.99€</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;" data-carte>
+      <div class="position-relative w-100">
+        <div class="position-relative overflow-hidden mb-2">
+          <a href="article.html?id=24&amp;couleur=Noir" data-carte-lien>
+            <img src="veste-zip-noir.webp" class="img-fluid product-custom-img" alt="Veste zippée Varenba" data-carte-img>
+          </a>
+          <button class="btn-favorite" data-id="24" data-name="Veste zippée Varenba" data-price="44.99€" data-img="veste-zip-noir.webp" aria-label="Ajouter aux favoris">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+          </button>
+        </div>
+        <div class="vbc-pastilles"><a class="vbc-pa on" href="article.html?id=24&amp;couleur=Noir" data-img="veste-zip-noir.webp" style="--c:#111111" title="Noir" aria-label="Veste zippée Varenba Noir"></a><a class="vbc-plus" href="article.html?id=24&amp;couleur=Noir" title="2 couleurs disponibles" aria-label="1 autres couleurs">+1</a></div>
+        <h5 class="mb-1 product-title"><a href="article.html?id=24&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Veste zippée Varenba</a></h5>
+        <p class="mb-2 text-muted">Capuche et zip intégral</p>
+        <div class="d-flex justify-content-start align-items-center">
+          <span class="product-price">44.99€</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;" data-carte>
+      <div class="position-relative w-100">
+        <div class="position-relative overflow-hidden mb-2">
+          <a href="article.html?id=25&amp;couleur=Noir" data-carte-lien>
+            <img src="veste-sig-noir.webp" class="img-fluid product-custom-img" alt="Veste zippée Signature" data-carte-img data-dos="veste-sig-noir-dos.webp">
+          </a>
+          <button class="btn-favorite" data-id="25" data-name="Veste zippée Signature" data-price="49.99€" data-img="veste-sig-noir.webp" data-dos="veste-sig-noir-dos.webp" aria-label="Ajouter aux favoris">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+          </button>
+        </div>
+        <div class="vbc-pastilles"><a class="vbc-pa on" href="article.html?id=25&amp;couleur=Noir" data-img="veste-sig-noir.webp" data-dos="veste-sig-noir-dos.webp" style="--c:#111111" title="Noir" aria-label="Veste zippée Signature Noir"></a><a class="vbc-plus" href="article.html?id=25&amp;couleur=Noir" title="2 couleurs disponibles" aria-label="1 autres couleurs">+1</a></div>
+        <h5 class="mb-1 product-title"><a href="article.html?id=25&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Veste zippée Signature</a></h5>
+        <p class="mb-2 text-muted">VARENBA devant · grand VB dans le dos</p>
+        <div class="d-flex justify-content-start align-items-center">
+          <span class="product-price">49.99€</span>
         </div>
       </div>
     </div>
 
-    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;">
+    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;" data-carte>
       <div class="position-relative w-100">
         <div class="position-relative overflow-hidden mb-2">
-          <a href="article.html?id=2">
-            <img src="xx.png" class="img-fluid product-custom-img" alt="T-shirt Varenba 2">
+          <a href="article.html?id=26&amp;couleur=Noir" data-carte-lien>
+            <img src="sweat-rond-noir.webp" class="img-fluid product-custom-img" alt="Sweat col rond Signature" data-carte-img data-dos="sweat-rond-noir-dos.webp">
           </a>
-          <button class="btn-favorite" data-id="2" data-name="T-shirt Varenba Classic" data-price="22.99€" data-img="s.png" aria-label="Ajouter aux favoris">
+          <button class="btn-favorite" data-id="26" data-name="Sweat col rond Signature" data-price="39.99€" data-img="sweat-rond-noir.webp" data-dos="sweat-rond-noir-dos.webp" aria-label="Ajouter aux favoris">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
           </button>
         </div>
-        <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-        <p class="mb-2 text-muted">T-shirt Varenba classique</p>
+        <div class="vbc-pastilles" aria-hidden="true"></div>
+        <h5 class="mb-1 product-title"><a href="article.html?id=26&amp;couleur=Noir" data-carte-lien class="text-dark text-decoration-none">Sweat col rond Signature</a></h5>
+        <p class="mb-2 text-muted">VARENBA devant · grand VB dans le dos</p>
         <div class="d-flex justify-content-start align-items-center">
-          <span class="product-price">22.99€</span>
+          <span class="product-price">39.99€</span>
         </div>
       </div>
     </div>
 
-    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;">
+    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;" data-carte>
       <div class="position-relative w-100">
         <div class="position-relative overflow-hidden mb-2">
-          <a href="article.html?id=3">
-            <img src="xxx.png" class="img-fluid product-custom-img" alt="T-shirt Varenba 3">
+          <a href="article.html?id=23&amp;couleur=Blanc" data-carte-lien>
+            <img src="chaussettes-blanc.webp" class="img-fluid product-custom-img" alt="Chaussettes Varenba" data-carte-img>
           </a>
-          <button class="btn-favorite" data-id="3" data-name="T-shirt Varenba Edition" data-price="22.99€" data-img="s.png" aria-label="Ajouter aux favoris">
+          <button class="btn-favorite" data-id="23" data-name="Chaussettes Varenba" data-price="14.99€" data-img="chaussettes-blanc.webp" aria-label="Ajouter aux favoris">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
           </button>
         </div>
-        <h5 class="mb-1 product-title">T-shirt Varenba</h5>
-        <p class="mb-2 text-muted">T-shirt Varenba classique</p>
+        <div class="vbc-pastilles"><a class="vbc-pa on" href="article.html?id=23&amp;couleur=Blanc" data-img="chaussettes-blanc.webp" style="--c:#ffffff" title="Blanc" aria-label="Chaussettes Varenba Blanc"></a><a class="vbc-plus" href="article.html?id=23&amp;couleur=Blanc" title="2 couleurs disponibles" aria-label="1 autres couleurs">+1</a></div>
+        <h5 class="mb-1 product-title"><a href="article.html?id=23&amp;couleur=Blanc" data-carte-lien class="text-dark text-decoration-none">Chaussettes Varenba</a></h5>
+        <p class="mb-2 text-muted">Lot de 3 paires</p>
         <div class="d-flex justify-content-start align-items-center">
-          <span class="product-price">22.99€</span>
+          <span class="product-price">14.99€</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-8 col-md-6 col-lg-3 text-start" style="flex: 0 0 auto;" data-carte>
+      <div class="position-relative w-100">
+        <div class="position-relative overflow-hidden mb-2">
+          <a href="article.html?id=11&amp;couleur=Gris" data-carte-lien>
+            <img src="jogging-gris.webp" class="img-fluid product-custom-img" alt="Jogging Varenba" data-carte-img>
+          </a>
+          <button class="btn-favorite" data-id="11" data-name="Jogging Varenba" data-price="34.99€" data-img="jogging-gris.webp" aria-label="Ajouter aux favoris">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+          </button>
+        </div>
+        <div class="vbc-pastilles" aria-hidden="true"></div>
+        <h5 class="mb-1 product-title"><a href="article.html?id=11&amp;couleur=Gris" data-carte-lien class="text-dark text-decoration-none">Jogging Varenba</a></h5>
+        <p class="mb-2 text-muted">Coupe droite</p>
+        <div class="d-flex justify-content-start align-items-center">
+          <span class="product-price">34.99€</span>
         </div>
       </div>
     </div>
 
-   
 
-
-</div>
+  </div>
 
 </section>
 <script>
@@ -1686,15 +1777,15 @@ document.addEventListener("DOMContentLoaded", () => {
       <button type="button" class="vbf-col-title" aria-expanded="false">BOUTIQUE<span>+</span></button>
       <div class="vbf-col-links">
         <a href="shop.html">Nouveautés</a>
-        <a href="shop.html">T-shirts</a>
-        <a href="shop.html">Sweats et joggings</a>
-        <a href="shop.html">Les sacs</a>
+        <a href="shop.html?cat=tshirts">T-shirts</a>
+        <a href="shop.html?cat=sweats">Sweats et vestes</a>
+        <a href="shop.html?cat=accessoires">Accessoires</a>
       </div>
     </div>
     <div class="vbf-col">
       <button type="button" class="vbf-col-title" aria-expanded="false">VARENBA<span>+</span></button>
       <div class="vbf-col-links">
-        <a href="localisation.html">Trouver un magasin</a>
+        <a href="aide.html#contact">Contact</a>
         <a href="cgu.html">Conditions générales</a>
         <a href="confidentialite.html">Confidentialité</a>
         <a href="#" data-cookies-open>Gérer les cookies</a>
@@ -1745,13 +1836,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!btn || btn.disabled) return;
     const prix = parseFloat(document.getElementById("product-price").textContent.replace("€", "").replace(",", ".").trim()) || 22.99;
     const produit = {
-      id: productId + "-" + selectedSize,
+      id: productId + "-" + (window.vbpCouleur ? window.vbpCouleur + "-" : "") + selectedSize,
       productId,
       ref: document.getElementById("product-ref").textContent.trim(),
       price: prix,
       quantity: 1,
       size: selectedSize,
-      color: document.getElementById("product-color-text").textContent.trim() || "Standard",
+      color: window.vbpCouleur || document.getElementById("product-color-text").textContent.trim() || "Standard",
       image: document.getElementById("mainImage").getAttribute("src") || "1.png"
     };
     const panier = JSON.parse(localStorage.getItem("userCart")) || [];
@@ -2159,26 +2250,97 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 // Infos du produit depuis la base : nom, description, prix (en centimes), couleur, référence, stock par taille
-function remplirProduit(p, variantes) {
+function remplirProduit(p, variantes, couleurs, photos) {
   const $ = id => document.getElementById(id);
+  photos = photos || [];
+
+  // Galerie : les photos de la couleur choisie (devant, dos, détail…) en miniatures à gauche
+  function majGalerie(couleur, principale) {
+    const liste = photos.filter(x => !couleur || x.couleur === couleur).map(x => x.image);
+    if (!liste.length && principale) liste.push(principale);
+    const zone = $("thumbnail-container");
+    zone.innerHTML = "";
+    liste.forEach((src, i) => {
+      const item = document.createElement("div");
+      item.className = "thumbnail-item border p-1 cursor-pointer" + (i === 0 ? " active" : "");
+      item.style.borderRadius = "0";
+      const img = document.createElement("img");
+      img.src = src; img.alt = "Vue " + (i + 1); img.className = "img-fluid w-100 object-fit-cover";
+      item.appendChild(img);
+      item.addEventListener("click", () => {
+        $("mainImage").src = src;
+        zone.querySelectorAll(".thumbnail-item").forEach(t => t.classList.toggle("active", t === item));
+      });
+      zone.appendChild(item);
+    });
+    if (liste[0]) { window.vbpImageCouleur = liste[0]; const m = $("mainImage"); m.src = liste[0]; m.style.visibility = "visible"; }
+  }
   if (p.nom) { $("product-ref").textContent = p.nom; document.title = p.nom + " - Varenba"; }
   if (p.description) { $("product-desc").textContent = p.description; $("vbpDetails").textContent = p.description; }
   if (p.prix) $("product-price").textContent = (p.prix / 100).toFixed(2).replace(".", ",") + " €";
   if (p.sku) { $("product-article-sku").textContent = p.sku; $("vbpSkuLine").hidden = false; }
-  const couleurs = [...new Set(variantes.map(v => v.couleur).filter(Boolean))];
-  if (couleurs.length) { $("product-color-text").textContent = couleurs.join(", "); $("vbpColorLine").hidden = false; }
-  if (!variantes.length) return; // pas de stock en base : toutes les tailles restent disponibles
 
-  const peu = [];
-  document.querySelectorAll("#size-container .vbp-size").forEach(btn => {
-    const stock = variantes.filter(v => v.taille === btn.dataset.size).reduce((n, v) => n + Number(v.stock || 0), 0);
-    btn.disabled = stock <= 0;
-    btn.classList.toggle("low", stock > 0 && stock <= 2);
-    btn.title = stock <= 0 ? "Épuisé" : "";
-    if (stock > 0 && stock <= 2) peu.push(btn.dataset.size + " : plus que " + stock);
-  });
-  if (peu.length) { $("vbpHint").textContent = peu.join(" · "); $("vbpHint").hidden = false; }
-  if (window.vbpChoisirPremiereTaille) window.vbpChoisirPremiereTaille();
+  // Couleurs : celles de la table product_couleurs, sinon celles trouvées dans le stock
+  if (!couleurs || !couleurs.length) couleurs = [...new Set(variantes.map(v => v.couleur).filter(Boolean))].map(c => ({ couleur: c, image: p.image }));
+  const stockDe = (couleur, taille) => variantes.filter(v => (!couleur || v.couleur === couleur) && (!taille || v.taille === taille)).reduce((n, v) => n + Number(v.stock || 0), 0);
+
+  function majTailles(couleur) {
+    if (!variantes.length) return; // pas de stock en base : toutes les tailles restent disponibles
+    const peu = [];
+    document.querySelectorAll("#size-container .vbp-size").forEach(btn => {
+      const stock = stockDe(couleur, btn.dataset.size);
+      btn.disabled = stock <= 0;
+      btn.classList.toggle("low", stock > 0 && stock <= 2);
+      btn.title = stock <= 0 ? "Épuisé" : "";
+      if (stock > 0 && stock <= 2) peu.push(btn.dataset.size + " : plus que " + stock);
+    });
+    $("vbpHint").textContent = peu.join(" · ");
+    $("vbpHint").hidden = !peu.length;
+    // Accessoires (gourde, sacs…) : taille unique → pas de choix de taille à afficher
+    const unique = variantes.length && variantes.every(v => v.taille === "Unique");
+    $("vbpTailles").hidden = unique;
+    // l'onglet « Taille et coupe » n'a pas de sens pour un accessoire
+    const coupe = document.querySelector('[data-bs-target="#coupe"]');
+    if (coupe && coupe.parentElement) coupe.parentElement.hidden = unique;
+    if (unique && stockDe(couleur, "Unique") > 0 && stockDe(couleur, "Unique") <= 2) { $("vbpHint").textContent = "Plus que " + stockDe(couleur, "Unique") + " en stock"; $("vbpHint").hidden = false; }
+    if (window.vbpChoisirPremiereTaille) window.vbpChoisirPremiereTaille();
+  }
+
+  function choisirCouleur(c, majUrl) {
+    window.vbpCouleur = c.couleur;
+    $("vbpColorLabel").textContent = c.couleur;
+    $("product-color-text").textContent = c.couleur; $("vbpColorLine").hidden = false;
+    document.querySelectorAll("#color-container .vbp-color").forEach(b => {
+      const on = b.dataset.couleur === c.couleur;
+      b.classList.toggle("selected", on); b.setAttribute("aria-checked", on);
+    });
+    majGalerie(c.couleur, c.image);
+    majTailles(c.couleur);
+    if (majUrl) { const u = new URL(location.href); u.searchParams.set("couleur", c.couleur); history.replaceState(null, "", u); }
+  }
+
+  if (couleurs.length > 1) { // une seule couleur (T-shirt Orange, Jogging…) : rien à choisir, pas de miniatures
+    const zone = $("color-container");
+    zone.innerHTML = "";
+    couleurs.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "vbp-color"; b.dataset.couleur = c.couleur;
+      b.setAttribute("role", "radio"); b.setAttribute("aria-label", c.couleur); b.title = c.couleur;
+      if (variantes.length && stockDe(c.couleur) <= 0) { b.classList.add("epuise"); b.title += " (épuisé)"; }
+      const img = document.createElement("img"); img.src = c.image || p.image || "1.png"; img.alt = "";
+      b.appendChild(img);
+      b.addEventListener("click", () => choisirCouleur(c, true));
+      zone.appendChild(b);
+    });
+    $("vbpCouleurs").hidden = false;
+    // Couleur demandée dans l'adresse (?couleur=Orange), sinon la première
+    const voulue = new URLSearchParams(location.search).get("couleur");
+    choisirCouleur(couleurs.find(c => c.couleur.toLowerCase() === String(voulue || "").toLowerCase()) || couleurs[0], false);
+  } else {
+    if (couleurs.length === 1) { window.vbpCouleur = couleurs[0].couleur; $("product-color-text").textContent = couleurs[0].couleur; $("vbpColorLine").hidden = false; if (couleurs[0].image) window.vbpImageCouleur = couleurs[0].image; }
+    majGalerie(window.vbpCouleur, window.vbpImageCouleur || p.image);
+    majTailles(window.vbpCouleur);
+  }
 }
 
 // Image du produit chargée depuis la base (colonne "image" de la table products).
@@ -2190,7 +2352,8 @@ function remplirProduit(p, variantes) {
     const res = await fetch('/products/' + encodeURIComponent(productId));
     const data = await res.json();
     if (data.success && data.product.image) image = data.product.image;
-    if (data.success) remplirProduit(data.product, data.variants || []);
+    if (data.success) remplirProduit(data.product, data.variants || [], data.couleurs || [], data.photos || []);
+    if (window.vbpImageCouleur) image = window.vbpImageCouleur; // photo de la couleur choisie
   } catch (e) {
     console.error("Impossible de charger l'image du produit", e);
   }
@@ -2205,7 +2368,64 @@ function remplirProduit(p, variantes) {
 <script src="nav-pc.js"></script>
 <script src="footer.js"></script>
 <script src="cookies.js"></script>
+<script src="pastilles.js"></script>
 <script src="menu-mobile.js"></script>
 <script src="favoris-badge.js"></script>
+
+<script>
+// ---------------------- Avis clients (page produit) ---------------------- //
+(async function () {
+  const productId = new URLSearchParams(location.search).get("id") || "1";
+  const $ = id => document.getElementById(id);
+  const etoiles = n => { const r = Math.round(n); return `<span class="vbp-etoiles" aria-label="${n} sur 5">${"★".repeat(r)}<span class="vide">${"★".repeat(5 - r)}</span></span>`; };
+  const COUPES = { petit: "taille petit", normal: "taille normalement", grand: "taille grand" };
+  const INFO = `<p class="avis-info">Avis réservés aux clients ayant reçu leur commande. Tous les avis sont publiés, positifs comme négatifs ; seuls les messages insultants, le spam ou le hors-sujet sont retirés. Pour donner ton avis : <a href="commandes.html">Mon compte → Mes commandes</a>.</p>`;
+  let data;
+  try { data = await (await fetch("/api/avis/" + encodeURIComponent(productId))).json(); } catch (e) { return; }
+  if (!data || !data.success) return;
+  if (!data.total) { $("vbpAvisListe").innerHTML = "<p class=\"m-0\">Aucun avis pour l'instant.</p>" + INFO; return; }
+
+  const moy = String(data.moyenne).replace(".", ",");
+  $("vbpAvisResume").textContent = `${moy} / 5 · ${data.total} avis`;
+  const note = $("vbpNote");
+  note.innerHTML = `${etoiles(data.moyenne)} <b>${moy}</b> <span>· ${data.total} avis</span>`;
+  note.hidden = false;
+  // Clic sur la note : on ouvre l'onglet Avis
+  note.addEventListener("click", e => {
+    e.preventDefault();
+    const zone = $("avis");
+    if (window.bootstrap && bootstrap.Collapse) bootstrap.Collapse.getOrCreateInstance(zone).show(); else zone.classList.add("show");
+    zone.closest(".vbp-acc").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  // Ressenti sur la taille : la réponse la plus fréquente
+  const coupes = Object.entries(data.coupe).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const totalCoupe = coupes.reduce((t, [, n]) => t + n, 0);
+  const coupeTxt = coupes.length ? `<p class="avis-coupe">👕 <b>${Math.round(coupes[0][1] / totalCoupe * 100)} %</b> des clients trouvent qu'il ${COUPES[coupes[0][0]]}.</p>` : "";
+
+  const item = a => `
+    <div class="avis-item">
+      <div class="avis-tete">${etoiles(a.note)}<span class="avis-meta m-0">${new Date(a.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span></div>
+      <p class="avis-meta"><span class="avis-auteur">${vbEsc(a.auteur)}</span><span class="avis-verifie">✓ Achat vérifié</span>${a.taille && a.taille !== "Unique" ? ` · Taille ${vbEsc(a.taille)}` : ""}${a.coupe ? ` · ${vbEsc(COUPES[a.coupe] || "")}` : ""}</p>
+      ${a.commentaire ? `<p class="avis-texte">${vbEsc(a.commentaire)}</p>` : ""}
+    </div>`;
+  const PAR_PAGE = 5;
+  let montres = PAR_PAGE;
+  function afficher() {
+    $("vbpAvisListe").innerHTML = `
+      <div class="avis-resume">
+        <div class="avis-moy"><b>${moy}</b>${etoiles(data.moyenne)}<small>${data.total} avis</small></div>
+        <div class="avis-barres">${data.repartition.map(r => `<div class="avis-barre">${r.note} ★<i style="--p:${data.total ? r.nb / data.total * 100 : 0}%"></i>${r.nb}</div>`).join("")}</div>
+      </div>
+      ${coupeTxt}
+      ${data.avis.slice(0, montres).map(item).join("")}
+      ${data.avis.length > montres ? `<button type="button" class="avis-plus" id="avisPlus">Voir plus d'avis (${data.avis.length - montres})</button>` : ""}
+      ${INFO}`;
+    const plus = $("avisPlus");
+    if (plus) plus.addEventListener("click", () => { montres += PAR_PAGE; afficher(); });
+  }
+  afficher();
+})();
+</script>
 </body>
 </html>

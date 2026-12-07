@@ -28,7 +28,7 @@
             background-color: #f7f7f7;
             position: relative;
             width: 100%;
-            aspect-ratio: 3/4;
+            aspect-ratio: 1/1; /* carré comme les photos produits : rien n'est coupé */
             overflow: hidden;
             border-radius: 0;
             margin: 0 auto;
@@ -116,6 +116,7 @@
   <link href="menu-mobile.css" rel="stylesheet">
   <link href="footer.css" rel="stylesheet">
   <link href="cookies.css" rel="stylesheet">
+<script>/* Échappe un texte avant de l'insérer dans le HTML (anti-injection de script) */function vbEsc(t){return String(t==null?"":t).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]))}</script>
 </head>
 <body>
 
@@ -125,9 +126,9 @@
 <header class="vbnav">
 
   <div class="vbnav-info">
-    <span>Livraison offerte dès 50 € · Retours gratuits sous 30 jours</span>
+    <span>Livraison offerte dès 50 € · Retours sous 14 jours</span>
     <div class="vbnav-info-links">
-      <a href="aide.html">Aide</a><span>·</span><a href="localisation.html">Trouver un magasin</a>
+      <a href="aide.html">Aide</a><span>·</span><a href="aide.html#contact">Contact</a>
     </div>
   </div>
 
@@ -202,9 +203,9 @@
         <div class="vbnav-col"><h4>Vêtements <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Nouveautés</a><a href="shop.html">Best-sellers</a></div>
         <div class="vbnav-col"><h4>Hauts</h4>
-          <a href="shop.html">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
+          <a href="shop.html?cat=tshirts">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
         <div class="vbnav-col"><h4>Bas</h4>
-          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a><a href="shop.html">Joggings</a></div>
+          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a></div>
         <div class="vbnav-col"><h4>À la une</h4>
           <a href="shop.html">→ Nouveautés</a><a href="shop.html">→ Best-sellers</a><a href="shop.html">→ Éco-responsable</a><a href="shop.html" class="red">→ -30 % sur tout</a></div>
       </div>
@@ -221,7 +222,7 @@
     </div>
 
     <div class="vbnav-cat">
-      <a href="shop.html">Accessoires</a>
+      <a href="shop.html?cat=accessoires">Accessoires</a>
       <div class="vbnav-mega">
         <div class="vbnav-col"><h4>Accessoires <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Casquettes</a><a href="shop.html">Sacs</a><a href="shop.html">Chaussettes</a></div>
@@ -272,7 +273,6 @@
             <p class="text-muted small fw-bold mb-2">Tendances</p>
             <div class="d-flex flex-column gap-1">
                 <a href="#" class="text-dark text-decoration-none small py-1">🔥 T-Shirts</a>
-                <a href="#" class="text-dark text-decoration-none small py-1">🔥 Joggings</a>
                 <a href="#" class="text-dark text-decoration-none small py-1">🔥 Vestes</a>
             </div>
         </div>
@@ -415,9 +415,9 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
             <span>Panier</span><b class="vbm-badge" data-mirror="cart-count" style="display: none;">0</b>
           </a>
-          <a href="localisation.html" class="vbm-link">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-            <span>Trouver un magasin</span>
+          <a href="aide.html#contact" class="vbm-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+            <span>Contact</span>
           </a>
           <a href="aide.html" class="vbm-link">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="#111"/></svg>
@@ -812,15 +812,15 @@
       <button type="button" class="vbf-col-title" aria-expanded="false">BOUTIQUE<span>+</span></button>
       <div class="vbf-col-links">
         <a href="shop.html">Nouveautés</a>
-        <a href="shop.html">T-shirts</a>
-        <a href="shop.html">Sweats et joggings</a>
-        <a href="shop.html">Les sacs</a>
+        <a href="shop.html?cat=tshirts">T-shirts</a>
+        <a href="shop.html?cat=sweats">Sweats et vestes</a>
+        <a href="shop.html?cat=accessoires">Accessoires</a>
       </div>
     </div>
     <div class="vbf-col">
       <button type="button" class="vbf-col-title" aria-expanded="false">VARENBA<span>+</span></button>
       <div class="vbf-col-links">
-        <a href="localisation.html">Trouver un magasin</a>
+        <a href="aide.html#contact">Contact</a>
         <a href="cgu.html">Conditions générales</a>
         <a href="confidentialite.html">Confidentialité</a>
         <a href="#" data-cookies-open>Gérer les cookies</a>
@@ -1069,6 +1069,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Images des produits depuis la base (colonne "image" de la table products), par id
             let dbImages = {};
+            let dbDescriptions = {}; // sous-titre du produit (« Lot de 3 paires », « Coupe oversize »…)
 
             function loadWishlist() {
                 let favorites = JSON.parse(localStorage.getItem("vigoblue_favorites")) || [];
@@ -1087,12 +1088,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     const col = document.createElement("div");
                     col.className = "col";
                     col.innerHTML = `
-                        <div class="card wishlist-card h-100" data-id="${product.id}">
+                        <div class="card wishlist-card h-100" data-id="${vbEsc(product.id)}">
                             <div class="product-img-wrapper mb-2">
-                                <a href="article.html?id=${product.id}">
-                                    <img src="${dbImages[product.id] || product.img}" alt="${product.name}">
+                                <a href="article.html?id=${vbEsc(product.id)}">
+                                    <img src="${vbEsc(dbImages[product.id] || product.img)}" alt="${vbEsc(product.name)}">
                                 </a>
-                                <button class="btn-remove-wishlist" data-id="${product.id}" title="Retirer des favoris">
+                                <button class="btn-remove-wishlist" data-id="${vbEsc(product.id)}" title="Retirer des favoris">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <line x1="18" y1="6" x2="6" y2="18"></line>
                                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1100,9 +1101,9 @@ document.addEventListener("DOMContentLoaded", () => {
                                 </button>
                             </div>
                             <div class="card-body px-0 pt-1 pb-3">
-                                <h5 class="product-title"><a href="article.html?id=${product.id}" class="text-dark text-decoration-none">${product.name}</a></h5>
-                                <p class="mb-1 text-muted" style="font-size: 0.75rem;">T-shirt Varenba classique</p>
-                                <div><span class="product-price">${product.price}</span></div>
+                                <h5 class="product-title"><a href="article.html?id=${vbEsc(product.id)}" class="text-dark text-decoration-none">${vbEsc(product.name)}</a></h5>
+                                ${dbDescriptions[product.id] ? `<p class="mb-1 text-muted" style="font-size: 0.75rem;">${vbEsc(dbDescriptions[product.id])}</p>` : ""}
+                                <div><span class="product-price">${vbEsc(product.price)}</span></div>
                             </div>
                         </div>
                     `;
@@ -1123,7 +1124,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fetch('/products')
                 .then(res => res.json())
                 .then(data => {
-                    if (data.success) data.products.forEach(p => { if (p.image) dbImages[p.id] = p.image; });
+                    if (data.success) data.products.forEach(p => { if (p.image) dbImages[p.id] = p.image; if (p.description) dbDescriptions[p.id] = p.description; });
                 })
                 .catch(e => console.error("Impossible de charger les images des produits", e))
                 .finally(loadWishlist);

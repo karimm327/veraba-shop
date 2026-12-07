@@ -236,9 +236,9 @@
 
 
   <div class="vbnav-info">
-    <span>Livraison offerte dès 50 € · Retours gratuits sous 30 jours</span>
+    <span>Livraison offerte dès 50 € · Retours sous 14 jours</span>
     <div class="vbnav-info-links">
-      <a href="aide.html">Aide</a><span>·</span><a href="localisation.html">Trouver un magasin</a>
+      <a href="aide.html">Aide</a><span>·</span><a href="aide.html#contact">Contact</a>
     </div>
   </div>
 
@@ -313,9 +313,9 @@
         <div class="vbnav-col"><h4>Vêtements <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Nouveautés</a><a href="shop.html">Best-sellers</a></div>
         <div class="vbnav-col"><h4>Hauts</h4>
-          <a href="shop.html">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
+          <a href="shop.html?cat=tshirts">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
         <div class="vbnav-col"><h4>Bas</h4>
-          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a><a href="shop.html">Joggings</a></div>
+          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a></div>
         <div class="vbnav-col"><h4>À la une</h4>
           <a href="shop.html">→ Nouveautés</a><a href="shop.html">→ Best-sellers</a><a href="shop.html">→ Éco-responsable</a><a href="shop.html" class="red">→ -30 % sur tout</a></div>
       </div>
@@ -332,7 +332,7 @@
     </div>
 
     <div class="vbnav-cat">
-      <a href="shop.html">Accessoires</a>
+      <a href="shop.html?cat=accessoires">Accessoires</a>
       <div class="vbnav-mega">
         <div class="vbnav-col"><h4>Accessoires <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Casquettes</a><a href="shop.html">Sacs</a><a href="shop.html">Chaussettes</a></div>
@@ -431,7 +431,31 @@
       .vbo-status.payee, .vbo-status.preparee { color: #b45309; }
       .vbo-status.expediee { color: #1d4ed8; }
       .vbo-status.livree { color: #1f7a3d; }
-      .vbo-status.annulee { color: #777; }
+      .vbo-status.annulee, .vbo-status.remboursee { color: #777; }
+      .vbo-status.retour_demande { color: #b42318; }
+      .vbo-pastille.retour_demande { background: #fdecea; color: #b42318; } .vbo-pastille.remboursee { background: #eee; color: #777; }
+      .vbo-step small { font-size: 11px; color: #777; font-weight: 400; }
+      .vbo-retour { display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; padding: 14px; background: #f6f6f6; border-radius: 10px; font-size: 13px; }
+      .vbo-retour[hidden] { display: none; }
+      .vbo-retour p { margin: 0; }
+      .vbo-retour label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+      .vbo-retour select, .vbo-retour input { height: 42px; padding: 0 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; background: #fff; font-weight: 400; }
+      .vbo-err { color: #b42318; font-weight: 600; min-height: 0; }
+      .petit { font-size: 12px !important; color: #666; }
+      .vbo-pill-avis { border-color: #111 !important; }
+      .vbo-avis-ok { color: #1f7a3d !important; border-color: #cfe8d6 !important; cursor: default; }
+      .vbo-avis { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 4px; padding: 14px; background: #f6f6f6; border-radius: 10px; font-size: 13px; }
+      .vbo-avis[hidden] { display: none; }
+      .vbo-avis-titre { margin: 0; font-weight: 700; }
+      .vbo-stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
+      .vbo-stars input { position: absolute; opacity: 0; width: 0; height: 0; }
+      .vbo-stars span { font-size: 28px; line-height: 1; color: #d0d0d0; cursor: pointer; }
+      .vbo-stars label:hover span, .vbo-stars label:hover ~ label span,
+      .vbo-stars label:has(input:checked) span, .vbo-stars label:has(input:checked) ~ label span { color: #111; }
+      .vbo-stars input:focus-visible + span { outline: 2px solid #111; outline-offset: 2px; }
+      .vbo-coupe { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+      .vbo-coupe span { font-weight: 600; }
+      .vbo-avis textarea { padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font: inherit; font-size: 14px; resize: vertical; }
       .vbo-phrase { margin: 2px 0 14px; font-size: 13px; color: #555; }
       .vbo-item { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }
       .vbo-item img { width: 80px; height: 80px; flex-shrink: 0; object-fit: cover; background: #f2f2f2; border-radius: 4px; }
@@ -517,13 +541,17 @@
       preparee: ["En préparation", "Ta commande est en cours de préparation."],
       expediee: ["Expédiée", "Ton colis est en route."],
       livree: ["Livrée", "Ton colis a été livré."],
-      annulee: ["Annulée", "Cette commande a été annulée."]
+      annulee: ["Annulée", "Cette commande a été annulée et remboursée."],
+      retour_demande: ["Retour en cours", "Ta demande de retour est enregistrée. Renvoie le colis à l'adresse ci-dessous."],
+      remboursee: ["Remboursée", "On a bien reçu ton retour, le remboursement est fait."]
     };
+    const MOTIFS_RETOUR = ["Taille trop petite", "Taille trop grande", "Ne me plaît pas", "Article abîmé ou défectueux", "Erreur d'article", "Autre"];
     const ONGLETS = [
       { id: "toutes", nom: "Commandes", test: () => true },
       { id: "racheter", nom: "Acheter à nouveau" },
       { id: "nonexp", nom: "Pas encore expédiées", test: c => ["payee", "preparee"].includes(c.statut) },
       { id: "livrees", nom: "Livrées", test: c => c.statut === "livree" },
+      { id: "retours", nom: "Retours", test: c => ["retour_demande", "remboursee"].includes(c.statut) },
       { id: "annulees", nom: "Annulées", test: c => c.statut === "annulee" }
     ];
 
@@ -537,6 +565,7 @@
       rb: ico('<path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/>'),
       eye: ico('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
       truck: ico('<path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>'),
+      ret: ico('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
       help: ico('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/>')
     };
 
@@ -548,7 +577,11 @@
     const ouvertes = new Set(); // commandes dont le suivi détaillé est affiché
     const deplies = new Set();  // commandes ouvertes (+ / −) ; les autres ne montrent que le résumé
 
-    const lienArticle = a => idsProduits[String(a.ref || "").toLowerCase()] ? `article.html?id=${idsProduits[String(a.ref).toLowerCase()]}` : "shop.html";
+    const lienArticle = a => a.productId
+      ? `article.html?id=${encodeURIComponent(a.productId)}${a.couleur ? "&couleur=" + encodeURIComponent(a.couleur) : ""}`
+      : idsProduits[String(a.ref || "").toLowerCase()] ? `article.html?id=${idsProduits[String(a.ref).toLowerCase()]}` : "shop.html";
+    // Avis : produits reçus (commande livrée) et produits déjà notés par le client
+    let avisANoter = new Set(), avisDejaNotes = new Set();
     const sousTotal = c => c.articles.reduce((s, a) => s + a.prix * a.quantite, 0);
     // Lien de suivi du colis selon le transporteur (rempli depuis la page admin)
     const NOMS_TRANSPORTEURS = { mondialrelay: "Mondial Relay", colissimo: "Colissimo", chronopost: "Chronopost", autre: "Transporteur" };
@@ -569,8 +602,11 @@
     /* ---------- Une commande ---------- */
     function blocSuivi(c) {
       if (c.statut === "annulee") return "";
-      const actuel = INDEX_STATUT[c.statut] ?? 0;
-      return `<div class="vbo-steps"><i style="width:calc((100% - 12px) * ${actuel / 3})"></i>${ETAPES.map((n, i) => `<div class="vbo-step ${i <= actuel ? "done" : ""}"><b></b>${n}</div>`).join("")}</div>`;
+      const actuel = INDEX_STATUT[c.statut] ?? 3; // retour / remboursée : la commande a été livrée
+      const quand = statut => { const h = (c.historique || []).find(x => x.statut === statut); return h ? h.date : null; };
+      const dates = [quand("payee") || c.date, quand("preparee"), quand("expediee") || c.expedieeLe, quand("livree") || c.livreeLe];
+      const court = d => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+      return `<div class="vbo-steps"><i style="width:calc((100% - 12px) * ${actuel / 3})"></i>${ETAPES.map((n, i) => `<div class="vbo-step ${i <= actuel ? "done" : ""}"><b></b>${n}${i <= actuel && dates[i] ? `<small>${court(dates[i])}</small>` : ""}</div>`).join("")}</div>`;
     }
 
     function carteCommande(c) {
@@ -587,7 +623,9 @@
             <div class="vbo-mini">
               <button type="button" class="vbo-pill" data-racheter-article="${index}|${c.articles.indexOf(a)}">${I.rb} Acheter à nouveau</button>
               <a href="${lienArticle(a)}" class="vbo-pill">${I.eye} Voir l'article</a>
+              ${blocAvisBouton(c, a)}
             </div>
+            ${blocAvisForm(c, a)}
           </div>
         </div>`).join("") || `<p class="vbo-phrase">Détail des articles non disponible.</p>`;
       const frais = Math.max(0, c.total / 100 - sousTotal(c));
@@ -614,11 +652,13 @@
             <div class="vbo-left">
               <p class="vbo-status ${echapper(c.statut)}">${echapper(titre)}</p>
               <p class="vbo-phrase">${echapper(phrase)}${c.numeroSuivi ? ` ${NOMS_TRANSPORTEURS[c.transporteur] || ""} · n° ${lienSuivi(c) ? `<a href="${lienSuivi(c)}" target="_blank" rel="noopener">${echapper(c.numeroSuivi)}</a>` : echapper(c.numeroSuivi)}` : ""}</p>
+              ${blocRetour(c)}
               ${articles}
             </div>
             <div class="vbo-actions">
               ${lienSuivi(c) && c.statut === "expediee" ? `<a href="${lienSuivi(c)}" target="_blank" rel="noopener" class="vbo-btn dark">${I.truck} Suivre le colis</a>`
                 : c.statut !== "annulee" ? `<button type="button" class="vbo-btn dark" data-details>${I.truck} ${livre ? "Voir le suivi" : "Suivre ma commande"}</button>` : ""}
+              ${c.retourPossibleJusquau ? `<button type="button" class="vbo-btn" data-retour="${index}">${I.ret} Retourner la commande</button>` : ""}
               ${c.articles.length ? `<button type="button" class="vbo-btn" data-racheter="${index}">${I.rb} Tout racheter</button>` : ""}
               <button type="button" class="vbo-btn" data-recu="${index}">${I.dl} Reçu</button>
               <a href="aide.html#contact" class="vbo-btn">${I.help} Besoin d'aide ?</a>
@@ -636,6 +676,91 @@
             </div>
           </div>
         </article>`;
+    }
+
+    /* ---------- Avis : bouton « Donner mon avis » et formulaire ---------- */
+    const recue = c => ["livree", "retour_demande", "remboursee"].includes(c.statut);
+    const cleAvis = (c, a) => commandes.indexOf(c) + "-" + c.articles.indexOf(a);
+    function blocAvisBouton(c, a) {
+      const pid = Number(a.productId);
+      if (!pid || !recue(c)) return "";
+      if (avisDejaNotes.has(pid)) return `<span class="vbo-pill vbo-avis-ok">✓ Avis donné</span>`;
+      if (!avisANoter.has(pid)) return "";
+      return `<button type="button" class="vbo-pill vbo-pill-avis" data-avis="${cleAvis(c, a)}">★ Donner mon avis</button>`;
+    }
+    function blocAvisForm(c, a) {
+      const pid = Number(a.productId);
+      if (!pid || !recue(c) || avisDejaNotes.has(pid) || !avisANoter.has(pid)) return "";
+      const k = cleAvis(c, a);
+      const taille = a.taille && a.taille !== "Unique";
+      return `<form class="vbo-avis" id="avis-${k}" data-produit="${pid}" hidden>
+          <p class="vbo-avis-titre">Ton avis sur ${echapper(a.ref)}</p>
+          <div class="vbo-stars" role="radiogroup" aria-label="Note">${[5, 4, 3, 2, 1].map(n => `<label title="${n} / 5"><input type="radio" name="note" value="${n}" required><span>★</span></label>`).join("")}</div>
+          ${taille ? `<div class="vbo-coupe"><span>La taille ${echapper(a.taille)} t'allait :</span>
+            <label><input type="radio" name="coupe" value="petit"> Petit</label>
+            <label><input type="radio" name="coupe" value="normal"> Normal</label>
+            <label><input type="radio" name="coupe" value="grand"> Grand</label></div>` : ""}
+          <textarea name="commentaire" rows="3" maxlength="1000" placeholder="Qu'en as-tu pensé ? (facultatif)"></textarea>
+          <button type="submit" class="vbo-btn dark">Publier mon avis</button>
+          <p class="vbo-err" role="alert"></p>
+        </form>`;
+    }
+    async function envoyerAvis(form) {
+      const err = form.querySelector(".vbo-err"); err.textContent = "";
+      const d = new FormData(form);
+      if (!d.get("note")) { err.textContent = "Choisis une note de 1 à 5 étoiles."; return; }
+      try {
+        const res = await fetch("/api/avis", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId: form.dataset.produit, note: d.get("note"), coupe: d.get("coupe"), commentaire: d.get("commentaire") }) });
+        const r = await res.json();
+        if (!r.success) { err.textContent = r.message || "Erreur"; return; }
+        avisDejaNotes.add(Number(form.dataset.produit));
+        afficherListe();
+        if (typeof notif === "function") notif("Merci ! Ton avis est publié sur la page du produit.", "succes", "Avis publié");
+      } catch (e) { err.textContent = "Serveur injoignable, réessaie."; }
+    }
+
+    /* ---------- Retour : formulaire, adresse de renvoi, remboursement ---------- */
+    function blocRetour(c) {
+      const i = commandes.indexOf(c);
+      if (c.statut === "retour_demande") {
+        const A = c.adresseRetour;
+        return `<div class="vbo-retour">
+          <p><b>Motif :</b> ${echapper(c.retourMotif || "")}</p>
+          ${A && A.adresse ? `<p><b>Renvoie le colis à :</b><br>${echapper(A.nom)}<br>${echapper(A.adresse)}<br>${echapper(A.code_postal + " " + A.ville)}<br>${echapper(A.pays)}</p>` : ""}
+          <p class="petit">Indique ton n° de commande <b>${echapper(c.numero)}</b> dans le colis. Les frais de retour sont à ta charge. On te rembourse dès réception et vérification de l'article.</p>
+        </div>`;
+      }
+      if (c.statut === "remboursee" && c.montantRembourse) return `<p class="vbo-phrase"><b>${euros(c.montantRembourse)}</b> remboursés sur ta carte (délai bancaire : quelques jours).</p>`;
+      if (!c.retourPossibleJusquau) return "";
+      return `<p class="vbo-phrase petit">Retour possible jusqu'au <b>${dateFr(c.retourPossibleJusquau)}</b>.</p>
+        <form class="vbo-retour" id="formRetour-${i}" hidden>
+          <label>Pourquoi veux-tu retourner ta commande ?
+            <select name="motif" required><option value="">Choisis un motif</option>${MOTIFS_RETOUR.map(m => `<option>${m}</option>`).join("")}</select>
+          </label>
+          <label>Précision <small>(facultatif)</small><input name="precision" maxlength="150" autocomplete="off"></label>
+          <p class="petit">Les frais de retour sont à ta charge. Le remboursement est fait après réception et vérification de l'article (non porté, avec étiquettes).</p>
+          <button type="submit" class="vbo-btn dark">Confirmer la demande de retour</button>
+          <p class="vbo-err" role="alert"></p>
+        </form>`;
+    }
+
+    async function demanderRetour(i, form) {
+      const err = form.querySelector(".vbo-err");
+      const donnees = new FormData(form);
+      err.textContent = "";
+      try {
+        const res = await fetch("/api/commandes/" + encodeURIComponent(commandes[i].numero) + "/retour", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ motif: donnees.get("motif"), precision: donnees.get("precision") })
+        });
+        const data = await res.json();
+        if (!data.success) { err.textContent = data.message || "Erreur"; return; }
+        deplies.add(commandes[i].numero);
+        // on recharge la liste pour afficher l'adresse de retour
+        const r = await (await fetch("/api/commandes")).json();
+        if (r.success) { commandes = r.commandes; afficherOnglets(); afficherListe(); }
+      } catch (e) { err.textContent = "Serveur injoignable, réessaie."; }
     }
 
     /* ---------- Onglet « Acheter à nouveau » : chaque article acheté, une seule fois ---------- */
@@ -711,6 +836,19 @@
         racheter([commandes[ci].articles[ai]]);
       }));
       zone.querySelectorAll("[data-recu]").forEach(b => b.addEventListener("click", () => telechargerRecu(commandes[+b.dataset.recu])));
+      zone.querySelectorAll("[data-avis]").forEach(b => b.addEventListener("click", () => {
+        const f = document.getElementById("avis-" + b.dataset.avis);
+        if (f) f.hidden = !f.hidden;
+      }));
+      zone.querySelectorAll("form.vbo-avis").forEach(f => f.addEventListener("submit", e => { e.preventDefault(); envoyerAvis(f); }));
+      zone.querySelectorAll("[data-retour]").forEach(b => b.addEventListener("click", () => {
+        const f = document.getElementById("formRetour-" + b.dataset.retour);
+        if (f) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector("select").focus(); }
+      }));
+      zone.querySelectorAll("form[id^='formRetour-']").forEach(f => f.addEventListener("submit", e => {
+        e.preventDefault();
+        demanderRetour(+f.id.split("-")[1], f);
+      }));
     }
 
     document.getElementById("vboSearch").addEventListener("input", e => { recherche = e.target.value; afficherListe(); });
@@ -719,10 +857,11 @@
     function racheter(articles) {
       const panier = JSON.parse(localStorage.getItem("userCart")) || [];
       articles.forEach(a => {
-        const id = (a.ref + "-" + (a.taille || "U")).replace(/\s+/g, "-");
+        // même format que la page article (« idProduit-taille ») pour que le serveur retrouve le prix
+        const id = a.productId ? a.productId + "-" + (a.taille || "U") : (a.ref + "-" + (a.taille || "U")).replace(/\s+/g, "-");
         const existant = panier.find(p => p.id === id);
         if (existant) existant.quantity += a.quantite;
-        else panier.push({ id, ref: a.ref, price: a.prix, quantity: a.quantite, size: a.taille, color: a.couleur || "Standard", image: a.image });
+        else panier.push({ id, productId: a.productId, ref: a.ref, price: a.prix, quantity: a.quantite, size: a.taille, color: a.couleur || "Standard", image: a.image });
       });
       localStorage.setItem("userCart", JSON.stringify(panier));
       window.location.href = "/panier.html";
@@ -769,6 +908,11 @@
         try {
           const p = await (await fetch("/products")).json();
           if (p.success) p.products.forEach(x => { idsProduits[String(x.nom).toLowerCase()] = x.id; });
+        } catch (e) {}
+
+        try {
+          const m = await (await fetch("/api/mes-avis")).json();
+          if (m.success) { avisANoter = new Set(m.aNoter); avisDejaNotes = new Set(m.dejaNotes); }
         } catch (e) {}
 
         afficherOnglets();

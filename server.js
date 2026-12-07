@@ -90,8 +90,62 @@ db.getConnection((err, conn) => {
   [
     "ALTER TABLE commandes ADD COLUMN transporteur VARCHAR(30) NULL",
     "ALTER TABLE commandes ADD COLUMN numero_suivi VARCHAR(80) NULL",
-    "ALTER TABLE commandes ADD COLUMN expediee_le DATETIME NULL"
+    "ALTER TABLE commandes ADD COLUMN expediee_le DATETIME NULL",
+    // Cycle de vie : livraison, retour, remboursement, stock
+    "ALTER TABLE commandes ADD COLUMN livree_le DATETIME NULL",
+    "ALTER TABLE commandes ADD COLUMN retour_motif VARCHAR(255) NULL",
+    "ALTER TABLE commandes ADD COLUMN montant_rembourse INT NOT NULL DEFAULT 0",
+    "ALTER TABLE commandes ADD COLUMN stock_reserve TEXT NULL",
+    // Paiement en attente de validation bancaire (3D Secure) : ce qu'il faut faire une fois payé
+    "ALTER TABLE commandes ADD COLUMN paiement_contexte TEXT NULL"
   ].forEach(sql => db.query(sql, e => { if (e && e.errno !== 1060) console.error("❌ Colonne expédition :", e.message); }));
+
+  // Couleurs de chaque produit : pastille (hex) + photo (voir migration-couleurs.sql)
+  db.query(`CREATE TABLE IF NOT EXISTS product_couleurs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id BIGINT UNSIGNED NOT NULL,
+    couleur VARCHAR(100) NOT NULL,
+    hex VARCHAR(7) NOT NULL DEFAULT '#cccccc',
+    image VARCHAR(255) NOT NULL,
+    ordre INT NOT NULL DEFAULT 0,
+    UNIQUE KEY uq_produit_couleur (product_id, couleur)
+  )`, e => { if (e) console.error("❌ Table product_couleurs :", e.message); });
+
+  // Avis clients : un par client et par produit, réservé aux commandes livrées
+  db.query(`CREATE TABLE IF NOT EXISTS avis (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    product_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT NOT NULL,
+    note TINYINT NOT NULL,
+    commentaire TEXT NULL,
+    taille VARCHAR(20) NULL,
+    coupe VARCHAR(10) NULL,
+    visible TINYINT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_avis_client_produit (user_id, product_id),
+    INDEX idx_avis_produit (product_id)
+  )`, e => { if (e) console.error("❌ Table avis :", e.message); });
+
+  // Galerie : plusieurs photos par produit et par couleur (devant, dos, détail…)
+  db.query(`CREATE TABLE IF NOT EXISTS product_photos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id BIGINT UNSIGNED NOT NULL,
+    couleur VARCHAR(100) NOT NULL,
+    image VARCHAR(255) NOT NULL,
+    ordre INT NOT NULL DEFAULT 0,
+    UNIQUE KEY uq_photo (product_id, couleur, image)
+  )`, e => { if (e) console.error("❌ Table product_photos :", e.message); });
+
+  // Historique daté de chaque étape d'une commande (frise côté client, suivi côté admin)
+  db.query(`CREATE TABLE IF NOT EXISTS commande_historique (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    commande_id BIGINT NOT NULL,
+    statut VARCHAR(30) NOT NULL,
+    note VARCHAR(255) NULL,
+    par VARCHAR(20) NOT NULL DEFAULT 'systeme',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_hist_commande (commande_id)
+  )`, e => { if (e) console.error("❌ Table commande_historique :", e.message); });
 
   // Inscriptions à la newsletter (formulaire du bas de page)
   db.query(`CREATE TABLE IF NOT EXISTS newsletter (
@@ -118,29 +172,152 @@ function nettoyerLivraison(l) {
   return a;
 }
  
-// Nettoie la liste d'articles envoyée par la page paiement avant de l'enregistrer
-function nettoyerArticles(items) {
-  if (!Array.isArray(items)) return [];
-  const texte = (v, max) => String(v ?? "").slice(0, max);
-  return items.slice(0, 50).map(i => {
-    let image = texte(i.image, 500);
+// ---------------------- Calcul du total CÔTÉ SERVEUR ---------------------- //
+// Le navigateur n'envoie que « quel produit, quelle taille, combien » : les prix viennent de la base.
+// Mêmes règles que l'affichage (panier.html / paiement.html) : -5 %, code promo, frais de livraison.
+const CODES_PROMO = { VB10: 1000 };             // remise en centimes
+const TARIFS_LIVRAISON = {                       // centimes ; offerte à partir de « offerteDes »
+  relais: { prix: 500, offerteDes: 5000 },
+  domicile: { prix: 690, offerteDes: 5000 }
+};
+
+async function calculerCommande(items, mode, codePromo) {
+  if (!Array.isArray(items) || !items.length) throw { statut: 400, message: "Ton panier est vide." };
+  if (items.length > 50) throw { statut: 400, message: "Panier trop grand." };
+
+  const lignes = items.map(i => ({
+    productId: parseInt(i.productId ?? String(i.id ?? "").split("-")[0], 10),
+    taille: String(i.size || i.taille || "").slice(0, 20),
+    couleur: String(i.color || i.couleur || "").slice(0, 100),
+    quantite: Math.max(1, Math.min(99, parseInt(i.quantity ?? i.quantite, 10) || 1)),
+    ref: String(i.ref || i.name || "Article").slice(0, 150),
+    image: String(i.image || "").slice(0, 500)
+  }));
+  const ids = [...new Set(lignes.map(l => l.productId).filter(Number.isInteger))];
+  const [produits] = ids.length ? await db.promise().query("SELECT id, nom, prix, image FROM products WHERE id IN (?)", [ids]) : [[]];
+  const [variantes] = ids.length ? await db.promise().query("SELECT id, product_id, taille, couleur, stock FROM product_variants WHERE product_id IN (?)", [ids]) : [[]];
+  const [couleursProduits] = ids.length ? await db.promise().query("SELECT product_id, couleur, image FROM product_couleurs WHERE product_id IN (?)", [ids]).catch(() => [[]]) : [[]];
+
+  let sousTotal = 0;
+  const stock = []; // { varianteId, quantite } à retirer du stock au paiement
+  const articles = lignes.map(l => {
+    const p = produits.find(x => x.id === l.productId);
+    if (!p) throw { statut: 409, message: `« ${l.ref} » n'est plus disponible. Retire-le de ton panier.` };
+    const vars = variantes.filter(v => v.product_id === p.id);
+    // Plusieurs couleurs : la couleur choisie doit exister ; une seule couleur : elle est prise d'office
+    const nbCouleurs = new Set(vars.map(x => String(x.couleur).toLowerCase())).size;
+    const memeCouleur = x => nbCouleurs <= 1 || String(x.couleur).toLowerCase() === l.couleur.toLowerCase();
+    if (nbCouleurs > 1 && !vars.some(memeCouleur)) throw { statut: 409, message: `La couleur ${l.couleur || "?"} de « ${p.nom} » n'existe plus. Retire-le de ton panier.` };
+    const v = vars.find(x => memeCouleur(x) && String(x.taille).toUpperCase() === l.taille.toUpperCase());
+    if (vars.length && !v) throw { statut: 409, message: `La taille ${l.taille || "?"} de « ${p.nom} » n'existe pas. Retire-le de ton panier.` };
+    if (v) {
+      const dejaPris = stock.filter(x => x.varianteId === v.id).reduce((n, x) => n + x.quantite, 0);
+      if (v.stock - dejaPris < l.quantite) {
+        throw { statut: 409, message: v.stock - dejaPris > 0
+          ? `Il ne reste que ${v.stock - dejaPris} « ${p.nom} »${nbCouleurs > 1 ? " " + v.couleur.toLowerCase() : ""} en taille ${v.taille}. Modifie la quantité dans ton panier.`
+          : `« ${p.nom} »${nbCouleurs > 1 ? " " + v.couleur.toLowerCase() : ""} en taille ${v.taille} est épuisé. Retire-le de ton panier.` };
+      }
+      stock.push({ varianteId: v.id, quantite: l.quantite });
+    }
+    sousTotal += p.prix * l.quantite;
+    let image = l.image;
     try { if (/^https?:\/\//.test(image)) image = new URL(image).pathname; } catch (e) { image = ""; }
-    return {
-      ref: texte(i.ref || i.name || "Article", 150),
-      taille: texte(i.size || i.taille, 20),
-      couleur: texte(i.color || i.couleur, 50),
-      prix: Math.max(0, Number(i.price) || 0),
-      quantite: Math.max(1, Math.min(99, parseInt(i.quantity) || 1)),
-      image
-    };
+    const photoCouleur = v && couleursProduits.find(c => c.product_id === p.id && c.couleur === v.couleur);
+    return { productId: p.id, ref: p.nom, taille: l.taille, couleur: v ? v.couleur : "", prix: p.prix / 100, quantite: l.quantite,
+             image: (photoCouleur && photoCouleur.image) || image || p.image || "" };
   });
+
+  const promo = CODES_PROMO[String(codePromo || "").trim().toUpperCase()] || 0;
+  const remise = Math.min(Math.round(sousTotal * 0.05) + promo, sousTotal);
+  const apresRemise = sousTotal - remise;
+  const tarif = TARIFS_LIVRAISON[mode === "domicile" ? "domicile" : "relais"];
+  const fraisLivraison = apresRemise < tarif.offerteDes ? tarif.prix : 0;
+  return { articles, stock, sousTotal, remise, fraisLivraison, total: apresRemise + fraisLivraison };
 }
- 
+
+// Retire du stock (avant de débiter) ; si une taille vient d'être épuisée par quelqu'un d'autre, on annule tout
+async function reserverStock(stock) {
+  const faits = [];
+  for (const s of stock) {
+    const [r] = await db.promise().query("UPDATE product_variants SET stock = stock - ? WHERE id = ? AND stock >= ?", [s.quantite, s.varianteId, s.quantite]);
+    if (!r.affectedRows) {
+      await rendreStock(faits);
+      throw { statut: 409, message: "Un article de ton panier vient d'être épuisé. Recharge la page." };
+    }
+    faits.push(s);
+  }
+}
+async function rendreStock(stock) {
+  for (const s of stock || []) {
+    await db.promise().query("UPDATE product_variants SET stock = stock + ? WHERE id = ?", [s.quantite, s.varianteId]).catch(e => console.error("⚠️  Stock non rendu :", e.message));
+  }
+}
+async function ajouterHistorique(commandeId, statut, note, par) {
+  await db.promise().query("INSERT INTO commande_historique (commande_id, statut, note, par) VALUES (?, ?, ?, ?)",
+    [commandeId, statut, note ? String(note).slice(0, 255) : null, par || "systeme"]).catch(e => console.error("⚠️  Historique :", e.message));
+}
+
 // ---------------------- Stripe (clé secrète dans .env) ---------------------- //
 const stripe = process.env.STRIPE_SECRET ? new Stripe(process.env.STRIPE_SECRET) : null;
 if (!stripe) console.warn("⚠️  STRIPE_SECRET absent du .env : le paiement est désactivé.");
  
 // ---------------------- Middlewares ---------------------- //
+// En-têtes de sécurité envoyés avec chaque page et chaque réponse (équivalent du module « helmet »)
+//  - CSP : liste des sites d'où le navigateur a le droit de charger scripts, styles, polices, cadres…
+//    ⚠️ Si tu ajoutes un service extérieur (Google Analytics, une police, une vidéo YouTube…), ajoute son domaine ici.
+//  - frame-ancestors / X-Frame-Options : interdit d'afficher le site dans le cadre d'un autre site (clickjacking)
+const CDN = "https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com";
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' ${CDN} https://ajax.googleapis.com https://js.stripe.com https://*.js.stripe.com`,
+  `style-src 'self' 'unsafe-inline' ${CDN} https://fonts.googleapis.com`,
+  `font-src 'self' data: ${CDN} https://fonts.gstatic.com`,
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob:",
+  "connect-src 'self' https://api.stripe.com https://*.stripe.com https://*.stripe.network",
+  "frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com",
+  "frame-ancestors 'self'",
+  "form-action 'self'",
+  "base-uri 'self'",
+  "object-src 'none'"
+].join("; ");
+app.disable("x-powered-by"); // ne pas annoncer « Express » aux curieux
+app.use((req, res, next) => {
+  res.setHeader("Content-Security-Policy", CSP);
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(self), payment=(self \"https://js.stripe.com\")");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  // HTTPS obligatoire pendant 1 an (seulement en ligne : en local on est en http)
+  if (process.env.NODE_ENV === "production") res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  next();
+});
+
+// Limiteur d'essais (connexion, inscription…) : bloque une clé (IP ou e-mail) après trop d'échecs
+function limiteur({ max, fenetreMin, blocageMin }) {
+  const essais = new Map(); // clé -> { n, debut, jusqua }
+  setInterval(() => { const t = Date.now(); for (const [k, e] of essais) if (e.jusqua < t && t - e.debut > fenetreMin * 60000) essais.delete(k); }, 10 * 60000).unref();
+  return {
+    bloque(cle) { const e = essais.get(cle); return e && e.jusqua > Date.now() ? Math.ceil((e.jusqua - Date.now()) / 60000) : 0; },
+    echec(cle) {
+      const t = Date.now();
+      let e = essais.get(cle);
+      if (!e || t - e.debut > fenetreMin * 60000) e = { n: 0, debut: t, jusqua: 0 };
+      e.n += 1;
+      if (e.n >= max) { e.jusqua = t + blocageMin * 60000; e.n = 0; e.debut = t; }
+      essais.set(cle, e);
+    },
+    reussite(cle) { essais.delete(cle); }
+  };
+}
+const limiteConnexionEmail = limiteur({ max: 5, fenetreMin: 15, blocageMin: 15 });  // 5 erreurs sur un compte → 15 min
+const limiteConnexionIp = limiteur({ max: 20, fenetreMin: 15, blocageMin: 30 });    // 20 erreurs depuis une IP → 30 min
+const limiteInscriptionIp = limiteur({ max: 10, fenetreMin: 60, blocageMin: 60 });  // 10 comptes / heure / IP
+const limiteResetIp = limiteur({ max: 5, fenetreMin: 60, blocageMin: 60 });        // 5 demandes / heure / IP
+const limitePaiement = limiteur({ max: 10, fenetreMin: 15, blocageMin: 30 });
+const tropDEssais = (res, min) => res.status(429).json({ success: false, message: `Trop d'essais. Réessaie dans ${min} minute${min > 1 ? "s" : ""}.` });
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 // En ligne (Render), le site est derrière un proxy HTTPS
@@ -152,7 +329,9 @@ const MySQLStore = MySQLStoreFactory(session);
 const sessionStore = new MySQLStore({ clearExpired: true }, db);
  
 app.use(session({
-  secret: process.env.SESSION_SECRET || "change-moi-dans-le-fichier-env",
+  secret: process.env.SESSION_SECRET || (process.env.NODE_ENV === "production"
+    ? (() => { throw new Error("SESSION_SECRET manquant : ajoute-le dans les variables d'environnement (Render).") })()
+    : "change-moi-dans-le-fichier-env"),
   store: sessionStore,
   resave: false,
   saveUninitialized: false,
@@ -203,6 +382,8 @@ app.use((req, res, next) => {
  
 // ---------------------- Pages ---------------------- //
 app.get("/", (req, res) => res.sendFile(path.join(PUBLIC_DIR, "index.html")));
+// Ancienne page « Trouver un magasin » (pas de boutique physique) : on renvoie vers l'accueil
+app.get(["/localisation", "/localisation.html"], (req, res) => res.redirect(301, "/"));
  
 // Page de "réveil" : un service de ping l'appelle toutes les 10 min pour éviter la mise en veille
 // (elle interroge aussi la base, ce qui garde Aiven actif)
@@ -215,10 +396,18 @@ app.use(express.static(PUBLIC_DIR, { index: false, extensions: ["html"] }));
  
 // ---------------------- Inscription (sans code de vérification) ---------------------- //
 app.post("/register", async (req, res) => {
+  const bloqueInscr = limiteInscriptionIp.bloque(req.ip);
+  if (bloqueInscr) return tropDEssais(res, bloqueInscr);
+  limiteInscriptionIp.echec(req.ip); // chaque essai compte : 10 par heure maximum depuis une même IP
   const { email, password, nom, prenom, jour, mois, annee, cgu, newsletter } = req.body;
  
   if (!email || !password || !nom || !prenom) {
     return res.status(400).json({ success: false, message: "Tous les champs sont requis" });
+  }
+  // Uniquement du texte, de taille raisonnable (pas d'objet ni de roman dans le prénom)
+  if ([email, password, nom, prenom].some(v => typeof v !== "string") || email.length > 255 || password.length > 128
+      || !String(prenom).trim() || prenom.length > 60 || !String(nom).trim() || nom.length > 60 || /[<>]/.test(prenom + nom)) {
+    return res.status(400).json({ success: false, message: "Nom ou prénom invalide." });
   }
   if (cgu !== true) {
     return res.status(400).json({ success: false, message: "Tu dois accepter les Conditions générales et la Politique de confidentialité." });
@@ -284,18 +473,37 @@ app.post("/register", async (req, res) => {
 app.post("/login", (req, res) => {
   const { email, password, remember } = req.body;
   if (!email || !password) return res.status(400).json({ success: false, message: "Email et mot de passe requis" });
+  if (typeof email !== "string" || typeof password !== "string" || email.length > 255 || password.length > 128) {
+    return res.status(400).json({ success: false, message: "Email ou mot de passe incorrect" });
+  }
+
+  // Anti « force brute » : trop d'erreurs sur ce compte ou depuis cette IP → bloqué un moment
+  const cleEmail = String(email).trim().toLowerCase();
+  const bloque = limiteConnexionEmail.bloque(cleEmail) || limiteConnexionIp.bloque(req.ip);
+  if (bloque) return tropDEssais(res, bloque);
  
   db.query("SELECT * FROM users WHERE email = ?", [email], async (err, results) => {
     if (err) return res.status(500).json({ success: false, message: "Erreur serveur" });
  
     const user = results[0];
     const match = user ? await bcrypt.compare(password, user.password) : false;
-    if (!match) return res.status(401).json({ success: false, message: "Email ou mot de passe incorrect" });
- 
-    req.session.userId = user.id;
-    // "Rester connecté" : session de 30 jours au lieu de 24 h
-    if (remember === true) req.session.cookie.maxAge = 1000 * 60 * 60 * 24 * 30;
-    res.json({ success: true, redirect: "/site.html" });
+    if (!match) {
+      limiteConnexionEmail.echec(cleEmail);
+      limiteConnexionIp.echec(req.ip);
+      return res.status(401).json({ success: false, message: "Email ou mot de passe incorrect" });
+    }
+    limiteConnexionEmail.reussite(cleEmail);
+
+    // Nouvelle session à chaque connexion (empêche de réutiliser un identifiant de session « planté » avant)
+    const admin = req.session.admin;
+    req.session.regenerate(e => {
+      if (e) return res.status(500).json({ success: false, message: "Erreur serveur" });
+      req.session.userId = user.id;
+      if (admin) req.session.admin = admin;
+      // "Rester connecté" : session de 30 jours au lieu de 24 h
+      if (remember === true) req.session.cookie.maxAge = 1000 * 60 * 60 * 24 * 30;
+      res.json({ success: true, redirect: "/site.html" });
+    });
   });
 });
  
@@ -309,6 +517,9 @@ app.get("/logout", (req, res) => {
 // ---------------------- Mot de passe oublié (mode local : pas d'email) ---------------------- //
 // Le lien de réinitialisation est affiché dans le terminal du serveur au lieu d'être envoyé par mail.
 app.post("/send-reset-mail", async (req, res) => {
+  const bloqueReset = limiteResetIp.bloque(req.ip);
+  if (bloqueReset) return res.status(429).send(`Trop de demandes. Réessaie dans ${bloqueReset} minutes.`);
+  limiteResetIp.echec(req.ip);
   const { email } = req.body;
   if (!email) return res.status(400).send("Email requis");
  
@@ -364,7 +575,7 @@ app.get("/user/me", (req, res) => {
     "SELECT id, email, nom, prenom, jour_naissance, mois_naissance, annee_naissance, stripe_customer_id FROM users WHERE id = ?",
     [req.session.userId],
     (err, results) => {
-      if (err) return res.status(500).json({ success: false, message: err.message });
+      if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
       if (results.length === 0) return res.status(404).json({ success: false, message: "Utilisateur non trouvé" });
       res.json({ success: true, user: results[0] });
     }
@@ -375,28 +586,30 @@ app.get("/user/me", (req, res) => {
 function saveAddress(req, res) {
   if (!req.session.userId) return res.status(401).json({ success: false, message: "Non connecté" });
  
-  const { adresse, code_postal, ville, pays, telephone } = req.body;
+  const t = (v, max) => String(v ?? "").trim().slice(0, max);
+  const adresse = t(req.body.adresse, 255), code_postal = t(req.body.code_postal, 10), ville = t(req.body.ville, 100),
+        pays = t(req.body.pays, 100), telephone = t(req.body.telephone, 30);
   const userId = req.session.userId;
  
   // Tous les champs vides = suppression de l'adresse (bouton "Supprimer")
   const vide = [adresse, code_postal, ville, pays, telephone].every(v => !v || !String(v).trim());
   if (vide) {
     db.query("DELETE FROM adresses WHERE user_id = ?", [userId], err => {
-      if (err) return res.status(500).json({ success: false, message: err.message });
+      if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
       res.json({ success: true, message: "Adresse supprimée" });
     });
     return;
   }
  
   db.query("SELECT id FROM adresses WHERE user_id = ?", [userId], (err, results) => {
-    if (err) return res.status(500).json({ success: false, message: err.message });
+    if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
  
     if (results.length > 0) {
       db.query(
         "UPDATE adresses SET adresse = ?, code_postal = ?, ville = ?, pays = ?, telephone = ? WHERE user_id = ?",
         [adresse, code_postal, ville, pays, telephone, userId],
         err2 => {
-          if (err2) return res.status(500).json({ success: false, message: err2.message });
+          if (err2) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err2.message), "Erreur serveur") });
           res.json({ success: true, message: "Adresse mise à jour avec succès !" });
         }
       );
@@ -405,7 +618,7 @@ function saveAddress(req, res) {
         "INSERT INTO adresses (user_id, adresse, code_postal, ville, pays, telephone) VALUES (?, ?, ?, ?, ?, ?)",
         [userId, adresse, code_postal, ville, pays, telephone],
         err2 => {
-          if (err2) return res.status(500).json({ success: false, message: err2.message });
+          if (err2) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err2.message), "Erreur serveur") });
           res.json({ success: true, message: "Adresse enregistrée avec succès !" });
         }
       );
@@ -419,7 +632,7 @@ app.get("/user/address", (req, res) => {
   if (!req.session.userId) return res.status(401).json({ success: false, message: "Non connecté" });
  
   db.query("SELECT * FROM adresses WHERE user_id = ? LIMIT 1", [req.session.userId], (err, results) => {
-    if (err) return res.status(500).json({ success: false, message: err.message });
+    if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
     res.json({ success: true, address: results[0] || null });
   });
 });
@@ -427,7 +640,7 @@ app.get("/user/address", (req, res) => {
 // ---------------------- Produits ---------------------- //
 app.get("/products", (req, res) => {
   db.query("SELECT * FROM products", (err, results) => {
-    if (err) return res.status(500).json({ success: false, message: err.message });
+    if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
     res.json({ success: true, products: results });
   });
 });
@@ -441,7 +654,11 @@ app.get("/products/:id", (req, res) => {
  
     db.query("SELECT * FROM product_variants WHERE product_id = ?", [productId], (err2, variants) => {
       if (err2) return res.status(500).json({ success: false, message: "Erreur variantes" });
-      res.json({ success: true, product: products[0], variants });
+      db.query("SELECT couleur, hex, image FROM product_couleurs WHERE product_id = ? ORDER BY ordre, id", [productId], (err3, couleurs) => {
+        db.query("SELECT couleur, image FROM product_photos WHERE product_id = ? ORDER BY ordre, id", [productId], (err4, photos) => {
+          res.json({ success: true, product: products[0], variants, couleurs: err3 ? [] : couleurs, photos: err4 ? [] : photos });
+        });
+      });
     });
   });
 });
@@ -453,8 +670,13 @@ app.get("/products-full", (req, res) => {
 
     db.query("SELECT product_id, couleur, taille, stock FROM product_variants", (err2, variants) => {
       if (err2) return res.status(500).json({ success: false, message: "Erreur variantes" });
-      products.forEach(p => { p.variants = variants.filter(v => v.product_id === p.id); });
-      res.json({ success: true, products });
+      db.query("SELECT product_id, couleur, hex, image FROM product_couleurs ORDER BY ordre, id", (err3, couleurs) => {
+        products.forEach(p => {
+          p.variants = variants.filter(v => v.product_id === p.id);
+          p.couleurs = err3 ? [] : couleurs.filter(c => c.product_id === p.id);
+        });
+        res.json({ success: true, products });
+      });
     });
   });
 });
@@ -465,7 +687,7 @@ app.get("/cart", (req, res) => {
   if (!userId) return res.status(401).json({ success: false, message: "Non connecté" });
  
   db.query("SELECT * FROM cart_items WHERE user_id = ?", [userId], (err, results) => {
-    if (err) return res.status(500).json({ success: false, message: err.message });
+    if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
     res.json({ success: true, cart: results });
   });
 });
@@ -484,12 +706,12 @@ app.post("/cart/add", (req, res) => {
     "SELECT id, quantity FROM cart_items WHERE user_id = ? AND ref = ? AND color = ? AND taille = ?",
     [userId, ref, productColor, productSize],
     (err, results) => {
-      if (err) return res.status(500).json({ success: false, message: err.message });
+      if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
  
       if (results.length > 0) {
         const newQty = results[0].quantity + Number(quantity);
         db.query("UPDATE cart_items SET quantity = ? WHERE id = ?", [newQty, results[0].id], err2 => {
-          if (err2) return res.status(500).json({ success: false, message: err2.message });
+          if (err2) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err2.message), "Erreur serveur") });
           res.json({ success: true, message: "Quantité mise à jour" });
         });
       } else {
@@ -497,7 +719,7 @@ app.post("/cart/add", (req, res) => {
           "INSERT INTO cart_items (user_id, ref, color, taille, price, quantity, image) VALUES (?, ?, ?, ?, ?, ?, ?)",
           [userId, ref, productColor, productSize, price, Number(quantity), image],
           err2 => {
-            if (err2) return res.status(500).json({ success: false, message: err2.message });
+            if (err2) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err2.message), "Erreur serveur") });
             res.json({ success: true, message: "Produit ajouté au panier" });
           }
         );
@@ -512,7 +734,7 @@ app.post("/cart/update", (req, res) => {
  
   const { id, quantity } = req.body;
   db.query("UPDATE cart_items SET quantity = ? WHERE id = ? AND user_id = ?", [quantity, id, userId], err => {
-    if (err) return res.status(500).json({ success: false, message: err.message });
+    if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
     res.json({ success: true, message: "Quantité mise à jour" });
   });
 });
@@ -523,7 +745,7 @@ app.post("/cart/remove", (req, res) => {
  
   const { id } = req.body;
   db.query("DELETE FROM cart_items WHERE id = ? AND user_id = ?", [id, userId], err => {
-    if (err) return res.status(500).json({ success: false, message: err.message });
+    if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
     res.json({ success: true, message: "Produit supprimé" });
   });
 });
@@ -685,22 +907,59 @@ app.delete("/api/cartes/:id", exigerStripe, async (req, res) => {
   }
 });
  
+// Paiement en 2 temps possible :
+//  1. /pay crée la commande « en_attente », réserve le stock et lance le paiement Stripe.
+//     - payé directement → la commande passe « payee »
+//     - la banque demande une validation (3D Secure) → on renvoie clientSecret ; la page ouvre la fenêtre de la banque
+//  2. /pay/confirmer : la page revient après la validation ; le serveur vérifie lui-même chez Stripe que c'est payé.
+// Une commande « en_attente » abandonnée (onglet fermé…) est vérifiée puis libérée au bout de 30 min.
+const MESSAGES_STRIPE = {
+  insufficient_funds: "Fonds insuffisants sur cette carte.",
+  expired_card: "Cette carte est expirée.",
+  incorrect_cvc: "Le code CVC est incorrect.",
+  incorrect_number: "Le numéro de carte est incorrect.",
+  processing_error: "Erreur de traitement, réessaie dans un instant.",
+  authentication_required: "La validation de ta banque a échoué. Réessaie.",
+  payment_intent_authentication_failure: "La validation de ta banque a échoué ou a été annulée. Réessaie.",
+  card_declined: "Ta carte a été refusée par la banque."
+};
+
 app.post("/pay", async (req, res) => {
   const userId = req.session.userId;
   if (!userId) return res.status(401).json({ success: false, message: "Non connecté" });
+  // Un fraudeur qui teste des cartes volées enchaîne les essais : 10 paiements max / 15 min par compte et par IP
+  const bloquePaiement = limitePaiement.bloque("u" + userId) || limitePaiement.bloque(req.ip);
+  if (bloquePaiement) return tropDEssais(res, bloquePaiement);
+  limitePaiement.echec("u" + userId);
+  limitePaiement.echec(req.ip);
   if (!stripe) return res.status(503).json({ success: false, message: "Paiement indisponible (STRIPE_SECRET manquant dans .env)" });
  
   const { paymentMethodId, amount, items } = req.body;
   const livraison = nettoyerLivraison(req.body.livraison);
-  const montant = parseInt(amount);
-  if (!paymentMethodId || !montant || montant < 50) {
-    return res.status(400).json({ success: false, message: "Données de paiement manquantes ou montant invalide" });
+  if (!paymentMethodId) {
+    return res.status(400).json({ success: false, message: "Données de paiement manquantes." });
   }
   if (!livraison) {
     return res.status(400).json({ success: false, message: "Adresse de livraison incomplète." });
   }
- 
-  let nouvelleCarte = false;
+
+  // Le montant payé est celui calculé ICI avec les prix de la base, jamais celui envoyé par le navigateur
+  let calcul;
+  try {
+    calcul = await calculerCommande(items, livraison.mode, req.body.codePromo);
+  } catch (e) {
+    if (e.statut) return res.status(e.statut).json({ success: false, message: e.message });
+    console.error("Erreur calcul commande :", e.message);
+    return res.status(500).json({ success: false, message: "Erreur serveur, réessaie." });
+  }
+  const montant = calcul.total;
+  if (montant < 50) return res.status(400).json({ success: false, message: "Montant invalide." });
+  // Si le total affiché au client ne correspond pas (prix changé, panier modifié…), on ne débite rien
+  if (Math.abs((parseInt(amount, 10) || 0) - montant) > 1) {
+    return res.status(409).json({ success: false, message: `Le total a été mis à jour : ${(montant / 100).toFixed(2).replace(".", ",")} €. Recharge la page pour vérifier ta commande.` });
+  }
+
+  let commandeId = null, nouvelleCarte = false;
   try {
     const [users] = await db.promise().query("SELECT email, stripe_customer_id FROM users WHERE id = ?", [userId]);
     if (users.length === 0) return res.status(404).json({ success: false, message: "Utilisateur non trouvé" });
@@ -723,90 +982,172 @@ app.post("/pay", async (req, res) => {
       return res.status(403).json({ success: false, message: "Cette carte n'est plus dans ton portefeuille." });
     }
     if (nouvelleCarte) await stripe.paymentMethods.attach(paymentMethodId, { customer: customerId });
- 
+
+    // Le stock est retiré AVANT de débiter (rendu si le paiement échoue), puis la commande est créée « en attente »
+    await reserverStock(calcul.stock);
+    const contexte = { nouvelleCarte, enregistrerCarte: !!req.body.enregistrerCarte, enregistrerAdresse: !!(req.body.livraison && req.body.livraison.enregistrer), paymentMethodId };
+    try {
+      const [r] = await db.promise().query(
+        "INSERT INTO commandes (user_id, total, statut, articles, livraison, stock_reserve, paiement_contexte) VALUES (?, ?, 'en_attente', ?, ?, ?, ?)",
+        [userId, montant, JSON.stringify(calcul.articles), JSON.stringify(livraison), JSON.stringify(calcul.stock), JSON.stringify(contexte)]);
+      commandeId = r.insertId;
+    } catch (e) {
+      await rendreStock(calcul.stock);
+      throw e;
+    }
+    const numero = "VB-" + (10000 + commandeId);
+    await db.promise().query("UPDATE commandes SET numero = ? WHERE id = ?", [numero, commandeId]);
+
+    // Pas de « off_session » : le client est là, sa banque peut lui demander une validation (3D Secure)
     const paymentIntent = await stripe.paymentIntents.create({
       amount: montant,
       currency: "eur",
       customer: customerId,
       payment_method: paymentMethodId,
-      off_session: true,
       confirm: true,
+      metadata: { commande: numero },
       automatic_payment_methods: { enabled: true, allow_redirects: "never" }
-    });
- 
-    const paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
- 
-    // Nouvelle carte : on la garde dans le portefeuille seulement si le client l'a demandé
-    if (nouvelleCarte && !req.body.enregistrerCarte) {
-      stripe.paymentMethods.detach(paymentMethodId).catch(() => {});
-    } else if (nouvelleCarte) {
-      // Le client a coché "Enregistrer" : la carte entre dans son portefeuille (sans doublon)
-      try {
-        await enregistrerCarte(userId, paymentMethodId);
-        const enregistres = await idsEnregistres(userId);
-        const [l, c] = await Promise.all([stripe.paymentMethods.list({ customer: customerId, type: "card" }), stripe.customers.retrieve(customerId)]);
-        await dedoublonnerCartes(customerId, l.data.filter(pm => enregistres.has(pm.id)), c.invoice_settings && c.invoice_settings.default_payment_method);
-      } catch (e) { console.error("⚠️  Carte non enregistrée :", e.message); }
+    }, { idempotencyKey: "commande-" + commandeId });
+    await db.promise().query("UPDATE commandes SET stripe_payment_intent_id = ? WHERE id = ?", [paymentIntent.id, commandeId]);
+
+    if (paymentIntent.status === "succeeded") {
+      await finaliserCommande(commandeId, paymentIntent);
+      return res.json({ success: true, numero });
     }
- 
-    await db.promise().query(
-      `INSERT INTO paiements
-        (user_id, stripe_payment_intent_id, amount, currency, status, brand, last4, montant)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [userId, paymentIntent.id, paymentIntent.amount, paymentIntent.currency, paymentIntent.status,
-       paymentMethod.card.brand, paymentMethod.card.last4, montant]
-    );
- 
-    // Enregistrement de la commande (visible dans "Mes commandes")
-    let numero = null;
-    try {
-      const [r] = await db.promise().query(
-        "INSERT INTO commandes (user_id, stripe_payment_intent_id, total, statut, articles, livraison) VALUES (?, ?, ?, 'payee', ?, ?)",
-        [userId, paymentIntent.id, montant, JSON.stringify(nettoyerArticles(items)), JSON.stringify(livraison)]
-      );
-      numero = "VB-" + (10000 + r.insertId);
-      await db.promise().query("UPDATE commandes SET numero = ? WHERE id = ?", [numero, r.insertId]);
-    } catch (e) {
-      console.error("⚠️  Commande non enregistrée :", e.message);
+    if (paymentIntent.status === "requires_action") {
+      // La page va ouvrir la fenêtre de la banque, puis appeler /pay/confirmer
+      return res.json({ success: true, requiresAction: true, clientSecret: paymentIntent.client_secret, numero });
     }
- 
-    // "Enregistrer comme adresse principale" coché : on met à jour l'adresse du compte
-    if (req.body.livraison && req.body.livraison.enregistrer) {
-      try {
-        const [ex] = await db.promise().query("SELECT id FROM adresses WHERE user_id = ?", [userId]);
-        const v = [livraison.adresse, livraison.code_postal, livraison.ville, livraison.pays, livraison.telephone];
-        if (ex.length) await db.promise().query("UPDATE adresses SET adresse = ?, code_postal = ?, ville = ?, pays = ?, telephone = ? WHERE user_id = ?", [...v, userId]);
-        else await db.promise().query("INSERT INTO adresses (adresse, code_postal, ville, pays, telephone, user_id) VALUES (?, ?, ?, ?, ?, ?)", [...v, userId]);
-      } catch (e) { console.error("⚠️  Adresse non enregistrée :", e.message); }
-    }
- 
-    res.json({ success: true, paymentIntent, numero });
+    await libererCommande(commandeId, paymentIntent.id);
+    return res.status(400).json({ success: false, message: "Paiement refusé. Essaie une autre carte." });
   } catch (error) {
     console.error("Erreur Stripe /pay :", error.message);
-    // Paiement refusé avec une nouvelle carte non enregistrée : on la retire du portefeuille
-    if (nouvelleCarte && !req.body.enregistrerCarte && req.body.paymentMethodId) {
-      stripe.paymentMethods.detach(req.body.paymentMethodId).catch(() => {});
-    }
-    // Messages Stripe traduits en français pour le client
-    const MESSAGES = {
-      insufficient_funds: "Fonds insuffisants sur cette carte.",
-      expired_card: "Cette carte est expirée.",
-      incorrect_cvc: "Le code CVC est incorrect.",
-      incorrect_number: "Le numéro de carte est incorrect.",
-      processing_error: "Erreur de traitement, réessaie dans un instant.",
-      authentication_required: "Cette carte demande une authentification 3D Secure, non prise en charge ici.",
-      card_declined: "Ta carte a été refusée par la banque."
-    };
-    const message = MESSAGES[error.decline_code] || MESSAGES[error.code] || error.message;
-    res.status(400).json({ success: false, message });
+    if (commandeId) await libererCommande(commandeId);
+    else if (nouvelleCarte && !req.body.enregistrerCarte) stripe.paymentMethods.detach(paymentMethodId).catch(() => {});
+    const message = MESSAGES_STRIPE[error.decline_code] || MESSAGES_STRIPE[error.code] || error.message || "Paiement impossible.";
+    res.status(error.statut || 400).json({ success: false, message });
   }
 });
+
+// Retour de la page après la fenêtre de validation de la banque
+app.post("/pay/confirmer", async (req, res) => {
+  const userId = req.session.userId;
+  if (!userId) return res.status(401).json({ success: false, message: "Non connecté" });
+  if (!stripe) return res.status(503).json({ success: false, message: "Paiement indisponible" });
+  try {
+    const [rows] = await db.promise().query("SELECT id, statut, stripe_payment_intent_id FROM commandes WHERE numero = ? AND user_id = ?", [String(req.body.numero || ""), userId]);
+    const c = rows[0];
+    if (!c || !c.stripe_payment_intent_id) return res.status(404).json({ success: false, message: "Commande introuvable" });
+    if (c.statut !== "en_attente") {
+      return c.statut === "echouee"
+        ? res.status(400).json({ success: false, message: "Ce paiement a expiré. Recommence ta commande." })
+        : res.json({ success: true, numero: req.body.numero }); // déjà validée
+    }
+    // On ne croit pas la page : on demande à Stripe si c'est vraiment payé
+    const pi = await stripe.paymentIntents.retrieve(c.stripe_payment_intent_id);
+    if (pi.status === "succeeded") {
+      await finaliserCommande(c.id, pi);
+      return res.json({ success: true, numero: req.body.numero });
+    }
+    if (pi.status === "processing") return res.json({ success: true, numero: req.body.numero, enCours: true });
+    // Validation refusée, annulée ou fenêtre fermée : on libère tout tout de suite
+    const err = pi.last_payment_error || {};
+    await libererCommande(c.id, pi.id);
+    res.status(400).json({ success: false, message: MESSAGES_STRIPE[err.decline_code] || MESSAGES_STRIPE[err.code] || "La validation de ta banque n'a pas abouti. Aucun montant n'a été débité." });
+  } catch (e) {
+    console.error("Erreur /pay/confirmer :", e.message);
+    res.status(500).json({ success: false, message: "Erreur serveur, réessaie." });
+  }
+});
+
+// Paiement réussi : la commande passe « payee » (une seule fois, même si appelé deux fois)
+async function finaliserCommande(commandeId, paymentIntent) {
+  const [r] = await db.promise().query("UPDATE commandes SET statut = 'payee' WHERE id = ? AND statut = 'en_attente'", [commandeId]);
+  if (!r.affectedRows) return;
+  const [rows] = await db.promise().query("SELECT * FROM commandes WHERE id = ?", [commandeId]);
+  const c = rows[0];
+  let ctx = {}, livraison = {};
+  try { ctx = JSON.parse(c.paiement_contexte || "{}"); } catch (e) {}
+  try { livraison = JSON.parse(c.livraison || "{}"); } catch (e) {}
+  await ajouterHistorique(commandeId, "payee", null, "client");
+
+  try {
+    const pm = await stripe.paymentMethods.retrieve(paymentIntent.payment_method);
+    await db.promise().query(
+      `INSERT INTO paiements (user_id, stripe_payment_intent_id, amount, currency, status, brand, last4, montant) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [c.user_id, paymentIntent.id, paymentIntent.amount, paymentIntent.currency, paymentIntent.status, pm.card && pm.card.brand, pm.card && pm.card.last4, c.total]);
+  } catch (e) { console.error("⚠️  Paiement non enregistré :", e.message); }
+
+  // Nouvelle carte : gardée dans le portefeuille seulement si le client l'a demandé (sans doublon)
+  if (ctx.nouvelleCarte && !ctx.enregistrerCarte) {
+    stripe.paymentMethods.detach(paymentIntent.payment_method).catch(() => {});
+  } else if (ctx.nouvelleCarte) {
+    try {
+      await enregistrerCarte(c.user_id, paymentIntent.payment_method);
+      const enregistres = await idsEnregistres(c.user_id);
+      const [l, cu] = await Promise.all([stripe.paymentMethods.list({ customer: paymentIntent.customer, type: "card" }), stripe.customers.retrieve(paymentIntent.customer)]);
+      await dedoublonnerCartes(paymentIntent.customer, l.data.filter(pm => enregistres.has(pm.id)), cu.invoice_settings && cu.invoice_settings.default_payment_method);
+    } catch (e) { console.error("⚠️  Carte non enregistrée :", e.message); }
+  }
+
+  // « Enregistrer comme adresse principale » coché : on met à jour l'adresse du compte
+  if (ctx.enregistrerAdresse) {
+    try {
+      const [ex] = await db.promise().query("SELECT id FROM adresses WHERE user_id = ?", [c.user_id]);
+      const v = [livraison.adresse, livraison.code_postal, livraison.ville, livraison.pays, livraison.telephone];
+      if (ex.length) await db.promise().query("UPDATE adresses SET adresse = ?, code_postal = ?, ville = ?, pays = ?, telephone = ? WHERE user_id = ?", [...v, c.user_id]);
+      else await db.promise().query("INSERT INTO adresses (adresse, code_postal, ville, pays, telephone, user_id) VALUES (?, ?, ?, ?, ?, ?)", [...v, c.user_id]);
+    } catch (e) { console.error("⚠️  Adresse non enregistrée :", e.message); }
+  }
+}
+
+// Paiement échoué ou abandonné : stock rendu, paiement Stripe annulé, carte non voulue retirée
+async function libererCommande(commandeId, paymentIntentId) {
+  try {
+    const [rows] = await db.promise().query("SELECT stock_reserve, paiement_contexte FROM commandes WHERE id = ? AND statut = 'en_attente'", [commandeId]);
+    if (!rows.length) return;
+    const [r] = await db.promise().query("UPDATE commandes SET statut = 'echouee', stock_reserve = NULL WHERE id = ? AND statut = 'en_attente'", [commandeId]);
+    if (!r.affectedRows) return;
+    let stock = [], ctx = {};
+    try { stock = JSON.parse(rows[0].stock_reserve || "[]"); } catch (e) {}
+    try { ctx = JSON.parse(rows[0].paiement_contexte || "{}"); } catch (e) {}
+    await rendreStock(stock);
+    if (paymentIntentId) stripe.paymentIntents.cancel(paymentIntentId).catch(() => {});
+    if (ctx.nouvelleCarte && !ctx.enregistrerCarte && ctx.paymentMethodId) stripe.paymentMethods.detach(ctx.paymentMethodId).catch(() => {});
+  } catch (e) { console.error("⚠️  Libération commande :", e.message); }
+}
+
+// Commandes restées « en attente » plus de 30 min : payées → validées ; sinon → libérées
+async function nettoyerPaiementsEnAttente() {
+  if (!stripe) return;
+  try {
+    const [rows] = await db.promise().query("SELECT id, stripe_payment_intent_id FROM commandes WHERE statut = 'en_attente' AND created_at < NOW() - INTERVAL 30 MINUTE");
+    for (const c of rows) {
+      const pi = c.stripe_payment_intent_id ? await stripe.paymentIntents.retrieve(c.stripe_payment_intent_id).catch(() => null) : null;
+      if (pi && pi.status === "succeeded") await finaliserCommande(c.id, pi);
+      else if (!pi || pi.status !== "processing") await libererCommande(c.id, pi && pi.id);
+    }
+  } catch (e) { console.error("⚠️  Nettoyage paiements :", e.message); }
+}
+setTimeout(nettoyerPaiementsEnAttente, 60 * 1000);
+setInterval(nettoyerPaiementsEnAttente, 10 * 60 * 1000);
  
 // ---------------------- Formulaire de contact (page Aide) ---------------------- //
 const envoisContact = new Map(); // limite anti-spam : 5 messages / 10 min par adresse IP
 // ---------------------- Admin : préparation et expédition des commandes ---------------------- //
 // Connexion admin séparée des comptes clients : mot de passe ADMIN_PASSWORD du fichier .env
-const STATUTS_COMMANDE = ["payee", "preparee", "expediee", "livree", "annulee"];
+// Cycle de vie d'une commande : depuis chaque statut, les seuls statuts suivants possibles (côté admin)
+//   payee → preparee → expediee → livree → (client : retour_demande) → remboursee
+//   annulee possible avant l'expédition (remboursement + stock rendu)
+//   retour_demande → livree = retour refusé
+const TRANSITIONS_ADMIN = {
+  payee: ["preparee", "expediee", "annulee"],
+  preparee: ["expediee", "annulee"],
+  expediee: ["livree"],
+  retour_demande: ["remboursee", "livree"]
+};
+const JOURS_AUTO_LIVREE = 10;   // sans info du transporteur, « livrée » automatiquement 10 jours après l'envoi
+const JOURS_RETRACTATION = 14;  // délai légal de rétractation après la livraison
 const TRANSPORTEURS = ["mondialrelay", "colissimo", "chronopost", "autre"];
 const essaisAdmin = new Map(); // ip -> { n, jusqua } : blocage 15 min après 5 essais ratés
 
@@ -831,8 +1172,13 @@ app.post("/api/admin/login", (req, res) => {
     return res.status(401).json({ success: false, message: "Mot de passe incorrect" });
   }
   essaisAdmin.delete(ip);
-  req.session.admin = true;
-  res.json({ success: true });
+  const userId = req.session.userId;
+  req.session.regenerate(err => {
+    if (err) return res.status(500).json({ success: false, message: "Erreur serveur" });
+    if (userId) req.session.userId = userId;
+    req.session.admin = true;
+    res.json({ success: true });
+  });
 });
 
 app.post("/api/admin/logout", (req, res) => {
@@ -854,39 +1200,208 @@ app.get("/api/admin/expediteur", exigerAdmin, (req, res) => {
 
 app.get("/api/admin/commandes", exigerAdmin, (req, res) => {
   db.query(
-    `SELECT c.numero, c.total, c.statut, c.articles, c.livraison, c.created_at, c.transporteur, c.numero_suivi, c.expediee_le, u.email
-     FROM commandes c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.created_at DESC, c.id DESC`,
-    (err, rows) => {
+    `SELECT c.id, c.numero, c.total, c.statut, c.articles, c.livraison, c.created_at, c.transporteur, c.numero_suivi, c.expediee_le,
+            c.livree_le, c.retour_motif, c.montant_rembourse, u.email
+     FROM commandes c LEFT JOIN users u ON u.id = c.user_id WHERE c.statut NOT IN ('en_attente', 'echouee') ORDER BY c.created_at DESC, c.id DESC`,
+    async (err, rows) => {
       if (err) return res.status(500).json({ success: false, message: "Erreur MySQL" });
-      res.json({ success: true, commandes: rows.map(c => {
+      const hist = await historiques(rows.map(c => c.id)).catch(() => ({}));
+      res.json({ success: true, transitions: TRANSITIONS_ADMIN, commandes: rows.map(c => {
         let articles = [], livraison = null;
         try { articles = JSON.parse(c.articles || "[]"); } catch (e) {}
         try { livraison = c.livraison ? JSON.parse(c.livraison) : null; } catch (e) {}
         return { numero: c.numero, total: c.total, statut: c.statut, date: c.created_at, articles, livraison, email: c.email,
-                 transporteur: c.transporteur, numeroSuivi: c.numero_suivi, expedieeLe: c.expediee_le };
+                 transporteur: c.transporteur, numeroSuivi: c.numero_suivi, expedieeLe: c.expediee_le,
+                 livreeLe: c.livree_le, retourMotif: c.retour_motif, montantRembourse: c.montant_rembourse, historique: hist[c.id] || [] };
       }) });
     }
   );
 });
 
-// Changer le statut d'une commande ; pour « expédiée » : transporteur + numéro de suivi
-app.post("/api/admin/commandes/:numero/statut", exigerAdmin, (req, res) => {
+// Changer le statut d'une commande (seulement vers une étape autorisée)
+//  - expediee : transporteur + numéro de suivi obligatoires
+//  - annulee : remboursement Stripe complet + stock rendu
+//  - remboursee : montant à rembourser (centimes, partiel possible si article abîmé) + stock rendu
+app.post("/api/admin/commandes/:numero/statut", exigerAdmin, async (req, res) => {
   const statut = String(req.body.statut || "");
-  if (!STATUTS_COMMANDE.includes(statut)) return res.status(400).json({ success: false, message: "Statut invalide" });
-  const transporteur = TRANSPORTEURS.includes(req.body.transporteur) ? req.body.transporteur : null;
-  const suivi = String(req.body.numeroSuivi || "").trim().slice(0, 80) || null;
-  if (statut === "expediee" && (!transporteur || !suivi)) {
-    return res.status(400).json({ success: false, message: "Indique le transporteur et le numéro de suivi." });
-  }
-  const sql = statut === "expediee"
-    ? "UPDATE commandes SET statut = ?, transporteur = ?, numero_suivi = ?, expediee_le = NOW() WHERE numero = ?"
-    : "UPDATE commandes SET statut = ? WHERE numero = ?";
-  const params = statut === "expediee" ? [statut, transporteur, suivi, req.params.numero] : [statut, req.params.numero];
-  db.query(sql, params, (err, r) => {
-    if (err) return res.status(500).json({ success: false, message: "Erreur MySQL" });
-    if (!r.affectedRows) return res.status(404).json({ success: false, message: "Commande introuvable" });
+  const note = String(req.body.note || "").trim().slice(0, 255) || null;
+  try {
+    const [rows] = await db.promise().query("SELECT * FROM commandes WHERE numero = ?", [req.params.numero]);
+    const c = rows[0];
+    if (!c) return res.status(404).json({ success: false, message: "Commande introuvable" });
+    if (!(TRANSITIONS_ADMIN[c.statut] || []).includes(statut)) {
+      return res.status(409).json({ success: false, message: `Impossible de passer de « ${c.statut} » à « ${statut} ».` });
+    }
+
+    if (statut === "expediee") {
+      const transporteur = TRANSPORTEURS.includes(req.body.transporteur) ? req.body.transporteur : null;
+      const suivi = String(req.body.numeroSuivi || "").trim().slice(0, 80) || null;
+      if (!transporteur || !suivi) return res.status(400).json({ success: false, message: "Indique le transporteur et le numéro de suivi." });
+      await db.promise().query("UPDATE commandes SET statut = 'expediee', transporteur = ?, numero_suivi = ?, expediee_le = NOW() WHERE id = ?", [transporteur, suivi, c.id]);
+      await ajouterHistorique(c.id, "expediee", note, "admin");
+
+    } else if (statut === "annulee" || statut === "remboursee") {
+      const reste = c.total - (c.montant_rembourse || 0);
+      const montant = statut === "annulee" ? reste : parseInt(req.body.montant, 10);
+      if (!Number.isInteger(montant) || montant < 0 || montant > reste) {
+        return res.status(400).json({ success: false, message: `Montant à rembourser invalide (maximum ${(reste / 100).toFixed(2)} €).` });
+      }
+      if (montant > 0) {
+        if (!stripe) return res.status(503).json({ success: false, message: "Stripe indisponible : remboursement impossible." });
+        if (!c.stripe_payment_intent_id) return res.status(400).json({ success: false, message: "Paiement Stripe introuvable pour cette commande." });
+        await stripe.refunds.create({ payment_intent: c.stripe_payment_intent_id, amount: montant });
+      }
+      // Le remboursement est fait : on enregistre, puis on remet les articles en stock
+      await db.promise().query("UPDATE commandes SET statut = ?, montant_rembourse = montant_rembourse + ?, stock_reserve = NULL WHERE id = ?", [statut, montant, c.id]);
+      let stock = [];
+      try { stock = JSON.parse(c.stock_reserve || "[]"); } catch (e) {}
+      if (req.body.remettreEnStock !== false) await rendreStock(stock);
+      await ajouterHistorique(c.id, statut, (montant ? `${(montant / 100).toFixed(2)} € remboursés` : "Rien remboursé") + (note ? " · " + note : ""), "admin");
+
+    } else if (statut === "livree") {
+      // livree depuis retour_demande = retour refusé : on garde la date de livraison d'origine
+      await db.promise().query("UPDATE commandes SET statut = 'livree', livree_le = COALESCE(livree_le, NOW()) WHERE id = ?", [c.id]);
+      await ajouterHistorique(c.id, "livree", c.statut === "retour_demande" ? "Retour refusé" + (note ? " · " + note : "") : note, "admin");
+
+    } else {
+      await db.promise().query("UPDATE commandes SET statut = ? WHERE id = ?", [statut, c.id]);
+      await ajouterHistorique(c.id, statut, note, "admin");
+    }
     res.json({ success: true });
+  } catch (e) {
+    console.error("Erreur changement de statut :", e.message);
+    res.status(500).json({ success: false, message: e.type && e.type.startsWith("Stripe") ? "Stripe : " + e.message : "Erreur serveur" });
+  }
+});
+
+// « Livrée » automatiquement JOURS_AUTO_LIVREE jours après l'expédition (vérifié toutes les heures)
+async function livrerAutomatiquement() {
+  try {
+    const [rows] = await db.promise().query(
+      "SELECT id FROM commandes WHERE statut = 'expediee' AND expediee_le < NOW() - INTERVAL ? DAY", [JOURS_AUTO_LIVREE]);
+    for (const r of rows) {
+      await db.promise().query("UPDATE commandes SET statut = 'livree', livree_le = NOW() WHERE id = ? AND statut = 'expediee'", [r.id]);
+      await ajouterHistorique(r.id, "livree", `Automatique (${JOURS_AUTO_LIVREE} jours après l'envoi)`, "systeme");
+    }
+  } catch (e) { console.error("⚠️  Livraison automatique :", e.message); }
+}
+setTimeout(livrerAutomatiquement, 30 * 1000);
+setInterval(livrerAutomatiquement, 60 * 60 * 1000);
+
+// Historique de plusieurs commandes d'un coup : { commande_id: [ {statut, note, date} ] }
+async function historiques(ids) {
+  if (!ids.length) return {};
+  const [h] = await db.promise().query("SELECT commande_id, statut, note, par, created_at FROM commande_historique WHERE commande_id IN (?) ORDER BY created_at, id", [ids]);
+  const parCommande = {};
+  h.forEach(x => (parCommande[x.commande_id] = parCommande[x.commande_id] || []).push({ statut: x.statut, note: x.note, par: x.par, date: x.created_at }));
+  return parCommande;
+}
+
+// ---------------------- Avis clients ---------------------- //
+// Règles : seul un client dont la commande contenant le produit est LIVRÉE peut donner son avis (« achat vérifié »),
+// un avis par produit. Les avis négatifs ne sont jamais masqués pour cette raison : l'admin ne masque que
+// les insultes, le spam ou le hors-sujet (obligation légale : pas de tri des avis selon la note).
+const COUPES = ["petit", "normal", "grand"];
+const STATUTS_RECUS = ["livree", "retour_demande", "remboursee"];
+
+// Produits que le client a reçus (id → taille achetée)
+async function produitsRecus(userId) {
+  const [rows] = await db.promise().query("SELECT articles FROM commandes WHERE user_id = ? AND statut IN (?)", [userId, STATUTS_RECUS]);
+  const recus = new Map();
+  rows.forEach(r => {
+    let articles = [];
+    try { articles = JSON.parse(r.articles || "[]"); } catch (e) {}
+    articles.forEach(a => { if (a.productId) recus.set(Number(a.productId), a.taille || ""); });
   });
+  return recus;
+}
+
+// Avis visibles d'un produit + moyenne, répartition des notes et ressenti sur la taille
+app.get("/api/avis/:productId", async (req, res) => {
+  const productId = parseInt(req.params.productId, 10);
+  if (!Number.isInteger(productId)) return res.status(400).json({ success: false, message: "Produit invalide" });
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT a.note, a.commentaire, a.taille, a.coupe, a.created_at, u.prenom, u.nom
+       FROM avis a JOIN users u ON u.id = a.user_id
+       WHERE a.product_id = ? AND a.visible = 1 ORDER BY a.created_at DESC, a.id DESC`, [productId]);
+    const total = rows.length;
+    const repartition = [5, 4, 3, 2, 1].map(n => ({ note: n, nb: rows.filter(r => r.note === n).length }));
+    const coupe = Object.fromEntries(COUPES.map(c => [c, rows.filter(r => r.coupe === c).length]));
+    res.json({
+      success: true, total,
+      moyenne: total ? Math.round(rows.reduce((t, r) => t + r.note, 0) / total * 10) / 10 : null,
+      repartition, coupe,
+      avis: rows.map(r => ({
+        auteur: (String(r.prenom || "Client").trim() + " " + String(r.nom || "").trim().charAt(0).toUpperCase() + (r.nom ? "." : "")).trim(),
+        note: r.note, commentaire: r.commentaire || "", taille: r.taille || "", coupe: r.coupe || "", date: r.created_at
+      }))
+    });
+  } catch (e) {
+    console.error("Erreur avis :", e.message);
+    res.status(500).json({ success: false, message: "Erreur serveur" });
+  }
+});
+
+// Pour « Mes commandes » : produits reçus et déjà notés par le client connecté
+app.get("/api/mes-avis", async (req, res) => {
+  const userId = req.session.userId;
+  if (!userId) return res.status(401).json({ success: false, message: "Non connecté" });
+  try {
+    const [rows] = await db.promise().query("SELECT product_id FROM avis WHERE user_id = ?", [userId]);
+    const recus = await produitsRecus(userId);
+    res.json({ success: true, dejaNotes: rows.map(r => Number(r.product_id)), aNoter: [...recus.keys()] });
+  } catch (e) {
+    res.status(500).json({ success: false, message: "Erreur serveur" });
+  }
+});
+
+app.post("/api/avis", async (req, res) => {
+  const userId = req.session.userId;
+  if (!userId) return res.status(401).json({ success: false, message: "Connecte-toi pour donner ton avis." });
+  const productId = parseInt(req.body.productId, 10);
+  const note = parseInt(req.body.note, 10);
+  const commentaire = String(req.body.commentaire ?? "").trim().slice(0, 1000);
+  const coupe = COUPES.includes(req.body.coupe) ? req.body.coupe : null;
+  if (!Number.isInteger(productId)) return res.status(400).json({ success: false, message: "Produit invalide." });
+  if (!(note >= 1 && note <= 5)) return res.status(400).json({ success: false, message: "Choisis une note de 1 à 5 étoiles." });
+  if (commentaire && commentaire.length < 5) return res.status(400).json({ success: false, message: "Ton commentaire est un peu court." });
+  try {
+    const recus = await produitsRecus(userId);
+    if (!recus.has(productId)) {
+      return res.status(403).json({ success: false, message: "Tu pourras donner ton avis une fois ta commande livrée." });
+    }
+    await db.promise().query(
+      "INSERT INTO avis (product_id, user_id, note, commentaire, taille, coupe) VALUES (?, ?, ?, ?, ?, ?)",
+      [productId, userId, note, commentaire || null, String(recus.get(productId) || "").slice(0, 20) || null, coupe]);
+    res.json({ success: true });
+  } catch (e) {
+    if (e.code === "ER_DUP_ENTRY") return res.status(409).json({ success: false, message: "Tu as déjà donné ton avis sur ce produit." });
+    console.error("Erreur ajout avis :", e.message);
+    res.status(500).json({ success: false, message: "Erreur serveur" });
+  }
+});
+
+// Admin : tous les avis (même masqués) et modération
+app.get("/api/admin/avis", exigerAdmin, async (req, res) => {
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT a.id, a.product_id, a.note, a.commentaire, a.taille, a.coupe, a.visible, a.created_at, u.email, p.nom AS produit
+       FROM avis a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN products p ON p.id = a.product_id
+       ORDER BY a.created_at DESC, a.id DESC`);
+    res.json({ success: true, avis: rows });
+  } catch (e) {
+    res.status(500).json({ success: false, message: "Erreur serveur" });
+  }
+});
+app.post("/api/admin/avis/:id/visible", exigerAdmin, async (req, res) => {
+  try {
+    const [r] = await db.promise().query("UPDATE avis SET visible = ? WHERE id = ?", [req.body.visible ? 1 : 0, parseInt(req.params.id, 10)]);
+    if (!r.affectedRows) return res.status(404).json({ success: false, message: "Avis introuvable" });
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ success: false, message: "Erreur serveur" });
+  }
 });
 
 // ---------------------- Newsletter ---------------------- //
@@ -930,27 +1445,66 @@ app.post("/api/contact", (req, res) => {
   );
 });
  
-app.get("/api/commandes", (req, res) => {
+app.get("/api/commandes", async (req, res) => {
   const userId = req.session.userId;
   if (!userId) return res.status(401).json({ success: false, message: "Non connecté" });
- 
-  db.query(
-    "SELECT numero, total, statut, articles, livraison, created_at, transporteur, numero_suivi, expediee_le FROM commandes WHERE user_id = ? ORDER BY created_at DESC, id DESC",
-    [userId],
-    (err, rows) => {
-      if (err) return res.status(500).json({ success: false, message: err.message });
-      const commandes = rows.map(c => {
-        let articles = [];
-        let livraison = null;
-        try { articles = JSON.parse(c.articles || "[]"); } catch (e) {}
-        try { livraison = c.livraison ? JSON.parse(c.livraison) : null; } catch (e) {}
-        return { numero: c.numero, total: c.total, statut: c.statut, date: c.created_at, articles, livraison, transporteur: c.transporteur, numeroSuivi: c.numero_suivi, expedieeLe: c.expediee_le };
-      });
-      res.json({ success: true, commandes });
-    }
-  );
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT id, numero, total, statut, articles, livraison, created_at, transporteur, numero_suivi, expediee_le,
+              livree_le, retour_motif, montant_rembourse
+       FROM commandes WHERE user_id = ? AND statut NOT IN ('en_attente', 'echouee') ORDER BY created_at DESC, id DESC`, [userId]);
+    const hist = await historiques(rows.map(c => c.id));
+    const commandes = rows.map(c => {
+      let articles = [], livraison = null;
+      try { articles = JSON.parse(c.articles || "[]"); } catch (e) {}
+      try { livraison = c.livraison ? JSON.parse(c.livraison) : null; } catch (e) {}
+      // Fin du délai de rétractation (14 jours après la livraison)
+      const finRetour = c.livree_le ? new Date(new Date(c.livree_le).getTime() + JOURS_RETRACTATION * 86400000) : null;
+      return {
+        numero: c.numero, total: c.total, statut: c.statut, date: c.created_at, articles, livraison,
+        transporteur: c.transporteur, numeroSuivi: c.numero_suivi, expedieeLe: c.expediee_le, livreeLe: c.livree_le,
+        retourMotif: c.retour_motif, montantRembourse: c.montant_rembourse,
+        retourPossibleJusquau: c.statut === "livree" && finRetour > new Date() ? finRetour : null,
+        adresseRetour: c.statut === "retour_demande" ? adresseRetour() : null,
+        historique: (hist[c.id] || []).map(h => ({ statut: h.statut, date: h.date }))
+      };
+    });
+    res.json({ success: true, commandes });
+  } catch (e) {
+    res.status(500).json({ success: false, message: "Erreur serveur" });
+  }
 });
- 
+
+function adresseRetour() {
+  return { nom: process.env.SHOP_NOM || "Varenba", adresse: process.env.SHOP_ADRESSE || "",
+           code_postal: process.env.SHOP_CODE_POSTAL || "", ville: process.env.SHOP_VILLE || "", pays: process.env.SHOP_PAYS || "France" };
+}
+
+// Le client demande un retour (droit de rétractation) : 14 jours max après la livraison
+const MOTIFS_RETOUR = ["Taille trop petite", "Taille trop grande", "Ne me plaît pas", "Article abîmé ou défectueux", "Erreur d'article", "Autre"];
+app.post("/api/commandes/:numero/retour", async (req, res) => {
+  const userId = req.session.userId;
+  if (!userId) return res.status(401).json({ success: false, message: "Non connecté" });
+  const motif = MOTIFS_RETOUR.includes(req.body.motif) ? req.body.motif : null;
+  if (!motif) return res.status(400).json({ success: false, message: "Choisis un motif de retour." });
+  const precision = String(req.body.precision || "").trim().slice(0, 150);
+  try {
+    const [rows] = await db.promise().query("SELECT id, statut, livree_le FROM commandes WHERE numero = ? AND user_id = ?", [req.params.numero, userId]);
+    const c = rows[0];
+    if (!c) return res.status(404).json({ success: false, message: "Commande introuvable" });
+    if (c.statut !== "livree") return res.status(409).json({ success: false, message: "Un retour n'est possible qu'une fois la commande livrée." });
+    if (!c.livree_le || Date.now() - new Date(c.livree_le).getTime() > JOURS_RETRACTATION * 86400000) {
+      return res.status(409).json({ success: false, message: `Le délai de retour de ${JOURS_RETRACTATION} jours est dépassé.` });
+    }
+    const texte = motif + (precision ? " : " + precision : "");
+    await db.promise().query("UPDATE commandes SET statut = 'retour_demande', retour_motif = ? WHERE id = ? AND statut = 'livree'", [texte, c.id]);
+    await ajouterHistorique(c.id, "retour_demande", texte, "client");
+    res.json({ success: true, adresseRetour: adresseRetour() });
+  } catch (e) {
+    res.status(500).json({ success: false, message: "Erreur serveur" });
+  }
+});
+
 app.get("/paiements", (req, res) => {
   const userId = req.session.userId;
   if (!userId) return res.status(401).json({ success: false, message: "Non connecté" });
@@ -959,7 +1513,7 @@ app.get("/paiements", (req, res) => {
     "SELECT brand, last4, montant, status, created_at FROM paiements WHERE user_id = ? ORDER BY created_at DESC",
     [userId],
     (err, results) => {
-      if (err) return res.status(500).json({ success: false, message: err.message });
+      if (err) return res.status(500).json({ success: false, message: (console.error("Erreur MySQL :", err.message), "Erreur serveur") });
       res.json({ success: true, paiements: results });
     }
   );

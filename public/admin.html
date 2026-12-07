@@ -30,7 +30,15 @@
   .pill.payee, .pill.preparee { background: #fff3e0; color: #b45309; }
   .pill.expediee { background: #e8efff; color: #1d4ed8; }
   .pill.livree { background: #e8f3ec; color: #1f7a3d; }
-  .pill.annulee { background: #eee; color: #777; }
+  .pill.annulee, .pill.remboursee { background: #eee; color: #777; }
+  .pill.retour_demande { background: #fdecea; color: #b42318; }
+  .btn.danger { color: #b42318; border-color: #f1c4bf; }
+  .btn.danger:hover { border-color: #b42318; }
+  .aide { font-size: 12px; color: #777; text-align: center; }
+  .lab { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+  .retour { padding: 8px 10px; background: #fdecea; border-radius: 6px; font-size: 13px; }
+  .hist { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.5; }
+  .hist small { color: #777; }
   .body { display: flex; gap: 24px; padding: 16px 18px; }
   .col { flex: 1; min-width: 0; font-size: 14px; line-height: 1.55; }
   .col h3 { margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #777; }
@@ -64,10 +72,14 @@
   const ONGLETS = [
     { id: "apreparer", nom: "À expédier", test: c => ["payee", "preparee"].includes(c.statut) },
     { id: "expediees", nom: "Expédiées", test: c => c.statut === "expediee" },
+    { id: "retours", nom: "Retours à traiter", test: c => c.statut === "retour_demande" },
     { id: "livrees", nom: "Livrées", test: c => c.statut === "livree" },
+    { id: "terminees", nom: "Annulées / remboursées", test: c => ["annulee", "remboursee"].includes(c.statut) },
+    { id: "avis", nom: "Avis clients", test: () => false },
     { id: "toutes", nom: "Toutes", test: () => true }
   ];
-  const STATUTS = { payee: "Payée", preparee: "En préparation", expediee: "Expédiée", livree: "Livrée", annulee: "Annulée" };
+  const STATUTS = { payee: "Payée", preparee: "En préparation", expediee: "Expédiée", livree: "Livrée", annulee: "Annulée",
+                    retour_demande: "Retour demandé", remboursee: "Remboursée" };
   const TRANSPORTEURS = { mondialrelay: "Mondial Relay", colissimo: "Colissimo", chronopost: "Chronopost", autre: "Autre" };
   // Lien de suivi public de chaque transporteur (à vérifier si un transporteur change son site)
   const SUIVI = {
@@ -80,6 +92,7 @@
   const echapper = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const euros = c => (c / 100).toFixed(2).replace(".", ",") + " €";
   const dateFr = d => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  const dateHeure = d => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const adresse = L => L ? `${echapper(L.prenom + " " + L.nom)}<br>${echapper(L.adresse)}<br>${echapper(L.code_postal + " " + L.ville)}<br>${echapper(L.pays)}${L.telephone ? "<br>Tél. " + echapper(L.telephone) : ""}` : "<i>Adresse manquante</i>";
 
   // Mode choisi par le client au paiement (anciennes commandes : pas de mode enregistré)
@@ -91,7 +104,7 @@
 
   function afficherOnglets() {
     document.getElementById("tabs").innerHTML = ONGLETS.map(o =>
-      `<button type="button" class="${o.id === onglet ? "on" : ""}" data-o="${o.id}">${o.nom}<b>${commandes.filter(o.test).length}</b></button>`).join("");
+      `<button type="button" class="${o.id === onglet ? "on" : ""}" data-o="${o.id}">${o.nom}<b>${o.id === "avis" ? avis.length : commandes.filter(o.test).length}</b></button>`).join("");
     document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => { onglet = b.dataset.o; afficherOnglets(); afficherListe(); }));
   }
 
@@ -110,7 +123,10 @@
         <div class="body">
           <div class="col"><h3>ARTICLES</h3>${c.articles.map(a => `<div class="item"><img src="${echapper(a.image || "1.png")}" alt=""><div><b>${echapper(a.ref)}</b><br>Taille ${echapper(a.taille || "—")} · Qté ${a.quantite}</div></div>`).join("") || "—"}</div>
           <div class="col"><h3>LIVRER À</h3>${modeLivraison(c.livraison)}${adresse(c.livraison)}
-            ${c.numeroSuivi ? `<p class="tracking"><b>${TRANSPORTEURS[c.transporteur] || ""}</b> · ${lien ? `<a href="${lien}" target="_blank" rel="noopener">${echapper(c.numeroSuivi)}</a>` : echapper(c.numeroSuivi)}</p>` : ""}</div>
+            ${c.numeroSuivi ? `<p class="tracking"><b>${TRANSPORTEURS[c.transporteur] || ""}</b> · ${lien ? `<a href="${lien}" target="_blank" rel="noopener">${echapper(c.numeroSuivi)}</a>` : echapper(c.numeroSuivi)}</p>` : ""}
+            ${c.retourMotif ? `<p class="retour"><b>Motif du retour :</b> ${echapper(c.retourMotif)}</p>` : ""}
+            ${c.montantRembourse ? `<p class="tracking"><b>Déjà remboursé :</b> ${euros(c.montantRembourse)}</p>` : ""}
+            ${(c.historique || []).length ? `<h3 style="margin-top:14px">HISTORIQUE</h3><ul class="hist">${c.historique.map(h => `<li><b>${STATUTS[h.statut] || echapper(h.statut)}</b> · ${dateHeure(h.date)}${h.note ? `<br><small>${echapper(h.note)}</small>` : ""}</li>`).join("")}</ul>` : ""}</div>
           <div class="actions">
             <button type="button" class="btn" data-bon="${i}">Imprimer le bon de préparation</button>
             <button type="button" class="btn" data-etiquette="${i}">Imprimer l'étiquette d'adresse</button>
@@ -121,14 +137,54 @@
                 <input id="ns-${i}" placeholder="Numéro de suivi" autocomplete="off">
                 <button type="button" class="btn dark" data-expedier="${i}">Confirmer l'expédition</button>
               </div>` : ""}
-            ${c.statut === "expediee" ? `<button type="button" class="btn" data-statut="${i}|livree">Marquer « livrée »</button>` : ""}
+            ${c.statut === "expediee" ? `<button type="button" class="btn" data-statut="${i}|livree">Marquer « livrée »</button><small class="aide">Sinon : automatique 10 jours après l'envoi.</small>` : ""}
+            ${["payee", "preparee"].includes(c.statut) ? `<button type="button" class="btn danger" data-annuler="${i}">Annuler et rembourser ${euros(c.total - (c.montantRembourse || 0))}</button>` : ""}
+            ${c.statut === "retour_demande" ? `
+              <div class="ship open">
+                <b style="font-size:13px">Article reçu et vérifié ?</b>
+                <label class="lab">Montant à rembourser (€)<input id="mt-${i}" type="number" min="0" step="0.01" value="${((c.total - (c.montantRembourse || 0)) / 100).toFixed(2)}"></label>
+                <small class="aide">Baisse le montant si l'article revient porté ou abîmé.</small>
+                <button type="button" class="btn dark" data-rembourser="${i}">Rembourser et remettre en stock</button>
+                <button type="button" class="btn" data-refuser="${i}">Refuser le retour</button>
+              </div>` : ""}
             <p class="msg" id="msg-${i}"></p>
           </div>
         </div>
       </article>`;
   }
 
+  /* ---------- Avis clients : modération (masquer seulement insultes, spam, hors-sujet) ---------- */
+  let avis = [];
+  function afficherAvis() {
+    const zone = document.getElementById("liste");
+    zone.innerHTML = `<div class="warn">Tu peux masquer un avis <b>insultant, du spam ou hors-sujet</b>. La loi interdit de masquer un avis seulement parce qu'il est négatif.</div>` +
+      (avis.length ? avis.map(a => `
+      <article class="card" style="${a.visible ? "" : "opacity:.55"}">
+        <div class="head">
+          <div><small>Produit</small><b>${echapper(a.produit || "n° " + a.product_id)}</b></div>
+          <div><small>Note</small><b>${"★".repeat(a.note)}${"☆".repeat(5 - a.note)}</b></div>
+          <div><small>Client</small>${echapper(a.email || "—")}</div>
+          <div><small>Le</small>${dateFr(a.created_at)}</div>
+          <span class="pill ${a.visible ? "livree" : "annulee"}">${a.visible ? "Publié" : "Masqué"}</span>
+        </div>
+        <div class="body">
+          <div class="col">${a.commentaire ? echapper(a.commentaire) : "<i>Pas de commentaire</i>"}${a.taille ? `<br><small style="color:#777">Taille ${echapper(a.taille)}${a.coupe ? " · taille " + echapper(a.coupe) : ""}</small>` : ""}</div>
+          <div class="actions"><button type="button" class="btn ${a.visible ? "danger" : ""}" data-avis-id="${a.id}" data-visible="${a.visible ? 0 : 1}">${a.visible ? "Masquer cet avis" : "Republier"}</button></div>
+        </div>
+      </article>`).join("") : `<div class="empty">Aucun avis pour l'instant.</div>`);
+    zone.querySelectorAll("[data-avis-id]").forEach(b => b.addEventListener("click", async () => {
+      const masquer = b.dataset.visible === "0";
+      if (masquer && !confirm("Masquer cet avis ? (seulement s'il est insultant, du spam ou hors-sujet)")) return;
+      await fetch("/api/admin/avis/" + b.dataset.avisId + "/visible", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visible: !masquer }) });
+      await chargerAvis(); afficherOnglets(); afficherAvis();
+    }));
+  }
+  async function chargerAvis() {
+    try { const r = await (await fetch("/api/admin/avis")).json(); if (r.success) avis = r.avis; } catch (e) {}
+  }
+
   function afficherListe() {
+    if (onglet === "avis") return afficherAvis();
     const o = ONGLETS.find(x => x.id === onglet);
     const liste = commandes.map((c, i) => [c, i]).filter(([c]) => o.test(c));
     const zone = document.getElementById("liste");
@@ -137,18 +193,34 @@
     zone.querySelectorAll("[data-etiquette]").forEach(b => b.addEventListener("click", () => imprimerEtiquette(commandes[+b.dataset.etiquette])));
     zone.querySelectorAll("[data-ouvrir]").forEach(b => b.addEventListener("click", () => document.getElementById("ship-" + b.dataset.ouvrir).classList.toggle("open")));
     zone.querySelectorAll("[data-statut]").forEach(b => b.addEventListener("click", () => { const [i, s] = b.dataset.statut.split("|"); changer(+i, s); }));
+    zone.querySelectorAll("[data-annuler]").forEach(b => b.addEventListener("click", () => {
+      const i = +b.dataset.annuler, c = commandes[i];
+      if (confirm(`Annuler la commande ${c.numero} ?\n\nLe client sera remboursé de ${euros(c.total - (c.montantRembourse || 0))} et les articles remis en stock. C'est définitif.`)) changer(i, "annulee");
+    }));
+    zone.querySelectorAll("[data-rembourser]").forEach(b => b.addEventListener("click", () => {
+      const i = +b.dataset.rembourser, c = commandes[i];
+      const montant = Math.round(parseFloat(String(document.getElementById("mt-" + i).value).replace(",", ".")) * 100);
+      if (!Number.isFinite(montant) || montant < 0) return;
+      if (confirm(`Rembourser ${euros(montant)} au client pour ${c.numero} et remettre les articles en stock ?`)) changer(i, "remboursee", null, null, { montant });
+    }));
+    zone.querySelectorAll("[data-refuser]").forEach(b => b.addEventListener("click", () => {
+      const i = +b.dataset.refuser;
+      const note = prompt("Pourquoi refuses-tu le retour ? (le client ne voit pas ce texte)");
+      if (note !== null) changer(i, "livree", null, null, { note });
+    }));
     zone.querySelectorAll("[data-expedier]").forEach(b => b.addEventListener("click", () => {
       const i = +b.dataset.expedier;
       changer(i, "expediee", document.getElementById("tr-" + i).value, document.getElementById("ns-" + i).value);
     }));
   }
 
-  async function changer(i, statut, transporteur, numeroSuivi) {
+  async function changer(i, statut, transporteur, numeroSuivi, extra) {
     const msg = document.getElementById("msg-" + i);
+    msg.textContent = "…"; msg.className = "msg";
     try {
       const res = await fetch("/api/admin/commandes/" + encodeURIComponent(commandes[i].numero) + "/statut", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ statut, transporteur, numeroSuivi })
+        body: JSON.stringify({ statut, transporteur, numeroSuivi, ...(extra || {}) })
       });
       const data = await res.json();
       if (!data.success) { msg.textContent = data.message || "Erreur"; msg.className = "msg err"; return; }
@@ -202,6 +274,7 @@
       return;
     }
     commandes = data.commandes;
+    await chargerAvis();
     afficherOnglets();
     afficherListe();
   }

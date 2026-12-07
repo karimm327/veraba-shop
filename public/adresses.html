@@ -14,6 +14,7 @@
     }
   </style>
   <link href="nav-pc.css" rel="stylesheet">
+<script>/* Échappe un texte avant de l'insérer dans le HTML (anti-injection de script) */function vbEsc(t){return String(t==null?"":t).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]))}</script>
 </head>
 <body>
 
@@ -22,9 +23,9 @@
 
 
   <div class="vbnav-info">
-    <span>Livraison offerte dès 50 € · Retours gratuits sous 30 jours</span>
+    <span>Livraison offerte dès 50 € · Retours sous 14 jours</span>
     <div class="vbnav-info-links">
-      <a href="aide.html">Aide</a><span>·</span><a href="localisation.html">Trouver un magasin</a>
+      <a href="aide.html">Aide</a><span>·</span><a href="aide.html#contact">Contact</a>
     </div>
   </div>
 
@@ -99,9 +100,9 @@
         <div class="vbnav-col"><h4>Vêtements <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Nouveautés</a><a href="shop.html">Best-sellers</a></div>
         <div class="vbnav-col"><h4>Hauts</h4>
-          <a href="shop.html">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
+          <a href="shop.html?cat=tshirts">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
         <div class="vbnav-col"><h4>Bas</h4>
-          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a><a href="shop.html">Joggings</a></div>
+          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a></div>
         <div class="vbnav-col"><h4>À la une</h4>
           <a href="shop.html">→ Nouveautés</a><a href="shop.html">→ Best-sellers</a><a href="shop.html">→ Éco-responsable</a><a href="shop.html" class="red">→ -30 % sur tout</a></div>
       </div>
@@ -118,7 +119,7 @@
     </div>
 
     <div class="vbnav-cat">
-      <a href="shop.html">Accessoires</a>
+      <a href="shop.html?cat=accessoires">Accessoires</a>
       <div class="vbnav-mega">
         <div class="vbnav-col"><h4>Accessoires <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Casquettes</a><a href="shop.html">Sacs</a><a href="shop.html">Chaussettes</a></div>
@@ -278,20 +279,24 @@
             <div class="col-md-6">
               <div class="card border-0 shadow-sm rounded-0 p-4 h-100 position-relative" style="background-color: #fcfcfc;">
                 <span class="badge bg-black text-white rounded-0 text-uppercase mb-3 align-self-start px-2 py-1" style="font-size: 0.65rem; letter-spacing: 1px;">Principal</span>
-                <h6 class="fw-bold mb-1">${userName || 'Mon Compte'}</h6>
+                <h6 class="fw-bold mb-1">${vbEsc(userName || 'Mon Compte')}</h6>
                 <p class="text-muted mb-3" style="font-size: 0.9rem; line-height: 1.5;">
-                  ${data.address.adresse}<br>
-                  ${data.address.code_postal} ${data.address.ville}, ${data.address.pays || 'France'}<br>
-                  Tél : ${data.address.telephone || 'Non renseigné'}
+                  ${vbEsc(data.address.adresse)}<br>
+                  ${vbEsc(data.address.code_postal)} ${vbEsc(data.address.ville)}, ${vbEsc(data.address.pays || 'France')}<br>
+                  Tél : ${vbEsc(data.address.telephone || 'Non renseigné')}
                 </p>
                 <div class="mt-auto d-flex gap-2">
-                  <button onclick="openEditForm('${data.address.adresse}', '${data.address.code_postal}', '${data.address.ville}', '${data.address.pays || 'France'}', '${data.address.telephone || ''}')" class="btn btn-sm btn-outline-dark rounded-0 text-uppercase fw-bold" style="font-size: 0.75rem;">Modifier</button>
+                  <button type="button" id="btnEditAddress" class="btn btn-sm btn-outline-dark rounded-0 text-uppercase fw-bold" style="font-size: 0.75rem;">Modifier</button>
                   <button onclick="deleteAddress()" class="btn btn-sm btn-outline-danger rounded-0 text-uppercase fw-bold" style="font-size: 0.75rem;">Supprimer</button>
                 </div>
               </div>
             </div>
           `;
           addBtnContainer.classList.add('d-none');
+          // « Modifier » : les valeurs sont passées directement (une apostrophe dans l'adresse ne casse plus rien)
+          const A = data.address;
+          document.getElementById('btnEditAddress').addEventListener('click', () =>
+            openEditForm(A.adresse || '', A.code_postal || '', A.ville || '', A.pays || 'France', A.telephone || ''));
         } else {
           container.innerHTML = `<p class="text-muted">Aucune adresse enregistrée pour le moment.</p>`;
           addBtnContainer.classList.remove('d-none');

@@ -82,9 +82,9 @@
 
 
   <div class="vbnav-info">
-    <span>Livraison offerte dès 50 € · Retours gratuits sous 30 jours</span>
+    <span>Livraison offerte dès 50 € · Retours sous 14 jours</span>
     <div class="vbnav-info-links">
-      <a href="aide.html">Aide</a><span>·</span><a href="localisation.html">Trouver un magasin</a>
+      <a href="aide.html">Aide</a><span>·</span><a href="aide.html#contact">Contact</a>
     </div>
   </div>
 
@@ -159,9 +159,9 @@
         <div class="vbnav-col"><h4>Vêtements <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Nouveautés</a><a href="shop.html">Best-sellers</a></div>
         <div class="vbnav-col"><h4>Hauts</h4>
-          <a href="shop.html">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
+          <a href="shop.html?cat=tshirts">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
         <div class="vbnav-col"><h4>Bas</h4>
-          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a><a href="shop.html">Joggings</a></div>
+          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a></div>
         <div class="vbnav-col"><h4>À la une</h4>
           <a href="shop.html">→ Nouveautés</a><a href="shop.html">→ Best-sellers</a><a href="shop.html">→ Éco-responsable</a><a href="shop.html" class="red">→ -30 % sur tout</a></div>
       </div>
@@ -178,7 +178,7 @@
     </div>
 
     <div class="vbnav-cat">
-      <a href="shop.html">Accessoires</a>
+      <a href="shop.html?cat=accessoires">Accessoires</a>
       <div class="vbnav-mega">
         <div class="vbnav-col"><h4>Accessoires <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Casquettes</a><a href="shop.html">Sacs</a><a href="shop.html">Chaussettes</a></div>
@@ -320,11 +320,10 @@
     const FAQ = [
       { cat: "Livraison", q: "Quels sont les délais de livraison ?", r: "Nous livrons en <strong>3 jours ouvrés</strong> pour toutes les commandes de t-shirts, partout en France métropolitaine." },
       { cat: "Livraison", q: "Combien coûte la livraison ?", r: "La livraison coûte <strong>5 €</strong> et devient <strong>gratuite dès 25 €</strong> d'achat (après remise). Le montant restant pour en profiter s'affiche dans ton panier." },
-      { cat: "Livraison", q: "Puis-je retirer ma commande en magasin ?", r: "Oui, le retrait en magasin est gratuit. Retrouve nos boutiques sur la page <a href=\"/localisation.html\">Nos magasins</a>." },
       { cat: "Commande", q: "Où suivre ma commande ?", r: "Toutes tes commandes et leur avancement (payée, en préparation, expédiée, livrée) sont dans <a href=\"/commandes.html\">Mes commandes</a>." },
       { cat: "Commande", q: "Comment choisir ma taille ?", r: "Consulte notre <a href=\"/guideproduct.html\">guide des tailles</a>. Nos t-shirts sont disponibles du S au XL." },
       { cat: "Commande", q: "Puis-je repasser une ancienne commande ?", r: "Oui : dans <a href=\"/commandes.html\">Mes commandes</a>, clique sur « Commander à nouveau » pour remettre les mêmes articles dans ton panier." },
-      { cat: "Retours", q: "Comment effectuer un retour ?", r: "Tu disposes de <strong>30 jours</strong> après réception pour demander un retour. Envoie-nous ta demande avec ton numéro de commande via le formulaire ci-dessous." },
+      { cat: "Retours", q: "Comment effectuer un retour ?", r: "Tu disposes de <strong>14 jours</strong> après réception. Va dans <strong>Mon compte → Mes commandes</strong>, clique sur « Retourner la commande », choisis un motif, puis renvoie le colis à l'adresse indiquée. Les frais de retour sont à ta charge." },
       { cat: "Retours", q: "Quand serai-je remboursé ?", r: "Le remboursement est effectué sur ta carte dès réception et vérification de l'article retourné." },
       { cat: "Paiement", q: "Quels moyens de paiement acceptez-vous ?", r: "Le paiement se fait par <strong>carte bancaire</strong> (Visa, Mastercard) via Stripe. Tes données de carte ne sont jamais stockées sur notre site." },
       { cat: "Paiement", q: "Avez-vous des codes promo ?", r: "Une remise de <strong>5 %</strong> est appliquée automatiquement sur ton panier, et le code <strong>VB10</strong> te fait profiter de 10 € supplémentaires." },

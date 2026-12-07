@@ -15,6 +15,7 @@
   <link href="menu-mobile.css" rel="stylesheet">
   <link href="footer.css" rel="stylesheet">
   <link href="cookies.css" rel="stylesheet">
+<script>/* Échappe un texte avant de l'insérer dans le HTML (anti-injection de script) */function vbEsc(t){return String(t==null?"":t).replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]))}</script>
 </head>
 
 <body>
@@ -24,9 +25,9 @@
 <header class="vbnav">
 
   <div class="vbnav-info">
-    <span>Livraison offerte dès 50 € · Retours gratuits sous 30 jours</span>
+    <span>Livraison offerte dès 50 € · Retours sous 14 jours</span>
     <div class="vbnav-info-links">
-      <a href="aide.html">Aide</a><span>·</span><a href="localisation.html">Trouver un magasin</a>
+      <a href="aide.html">Aide</a><span>·</span><a href="aide.html#contact">Contact</a>
     </div>
   </div>
 
@@ -101,9 +102,9 @@
         <div class="vbnav-col"><h4>Vêtements <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Nouveautés</a><a href="shop.html">Best-sellers</a></div>
         <div class="vbnav-col"><h4>Hauts</h4>
-          <a href="shop.html">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
+          <a href="shop.html?cat=tshirts">T-shirts</a><a href="shop.html">Sweats</a><a href="shop.html">Vestes</a><a href="shop.html">Chemises</a></div>
         <div class="vbnav-col"><h4>Bas</h4>
-          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a><a href="shop.html">Joggings</a></div>
+          <a href="shop.html">Pantalons</a><a href="shop.html">Jeans</a><a href="shop.html">Shorts</a></div>
         <div class="vbnav-col"><h4>À la une</h4>
           <a href="shop.html">→ Nouveautés</a><a href="shop.html">→ Best-sellers</a><a href="shop.html">→ Éco-responsable</a><a href="shop.html" class="red">→ -30 % sur tout</a></div>
       </div>
@@ -120,7 +121,7 @@
     </div>
 
     <div class="vbnav-cat">
-      <a href="shop.html">Accessoires</a>
+      <a href="shop.html?cat=accessoires">Accessoires</a>
       <div class="vbnav-mega">
         <div class="vbnav-col"><h4>Accessoires <span class="vbnav-univ-label"></span></h4>
           <a href="shop.html">Tout voir</a><a href="shop.html">Casquettes</a><a href="shop.html">Sacs</a><a href="shop.html">Chaussettes</a></div>
@@ -171,7 +172,6 @@
             <p class="text-muted small fw-bold mb-2">Tendances</p>
             <div class="d-flex flex-column gap-1">
                 <a href="#" class="text-dark text-decoration-none small py-1">🔥 T-Shirts</a>
-                <a href="#" class="text-dark text-decoration-none small py-1">🔥 Joggings</a>
                 <a href="#" class="text-dark text-decoration-none small py-1">🔥 Vestes</a>
             </div>
         </div>
@@ -315,9 +315,9 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
             <span>Panier</span><b class="vbm-badge" data-mirror="cart-count" style="display: none;">0</b>
           </a>
-          <a href="localisation.html" class="vbm-link">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-            <span>Trouver un magasin</span>
+          <a href="aide.html#contact" class="vbm-link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+            <span>Contact</span>
           </a>
           <a href="aide.html" class="vbm-link">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="#111"/></svg>
@@ -703,7 +703,7 @@ footer .container-fluid {
 
       <div class="vbp-rassurance">
         <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Paiement sécurisé par Stripe</div>
-        <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Retours gratuits sous 30 jours</div>
+        <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Retours sous 14 jours</div>
         <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>Livraison en 3 jours ouvrés</div>
       </div>
     </aside>
@@ -732,11 +732,11 @@ footer .container-fluid {
         const apresRemise = Math.max(0, sousTotal - Math.min(sousTotal * 0.05 + promo, sousTotal));
 
         document.getElementById("vbpNb").textContent = nb ? `(${nb} article${nb > 1 ? "s" : ""})` : "";
-        document.getElementById("barreLivraison").style.width = Math.min(100, (apresRemise / 25) * 100) + "%";
+        document.getElementById("barreLivraison").style.width = Math.min(100, (apresRemise / 50) * 100) + "%";
         const txt = document.querySelector(".vbp-livraison-txt");
-        if (sousTotal === 0) txt.innerHTML = 'Livraison <strong>offerte</strong> dès 25 € d\'achat.';
-        else if (apresRemise >= 25) txt.innerHTML = '✓ Tu bénéficies de la <strong>livraison offerte</strong>.';
-        else txt.innerHTML = `Plus que <strong>${(25 - apresRemise).toFixed(2).replace(".", ",")} €</strong> pour la <strong>livraison offerte</strong>.`;
+        if (sousTotal === 0) txt.innerHTML = 'Livraison <strong>offerte</strong> dès 50 € d\'achat.';
+        else if (apresRemise >= 50) txt.innerHTML = '✓ Tu bénéficies de la <strong>livraison offerte</strong>.';
+        else txt.innerHTML = `Plus que <strong>${(50 - apresRemise).toFixed(2).replace(".", ",")} €</strong> pour la <strong>livraison offerte</strong>.`;
 
         document.getElementById("vbpTotalFixe").textContent = total.textContent;
         document.getElementById("vbpPayerFixe").classList.toggle("disabled", nb === 0);
@@ -792,13 +792,13 @@ function loadCart() {
         const poubelle = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
         card.innerHTML = `
             <div class="vbp-item-img">
-                <img src="${product.image || 'vigo1.png'}" alt="${product.ref || 'Article'}" loading="lazy">
+                <img src="${vbEsc(product.image || 'vigo1.png')}" alt="${vbEsc(product.ref || 'Article')}" loading="lazy">
             </div>
             <div class="vbp-item-corps">
                 <div class="vbp-item-haut">
                     <div class="vbp-item-infos">
-                        <h3 class="vbp-item-nom">${product.ref || 'T-shirt Varenba'}</h3>
-                        <p class="vbp-item-meta">${product.color || 'Standard'} · Taille ${product.size || 'S'}</p>
+                        <h3 class="vbp-item-nom">${vbEsc(product.ref || 'T-shirt Varenba')}</h3>
+                        <p class="vbp-item-meta">${vbEsc(product.color || 'Standard')} · Taille ${vbEsc(product.size || 'S')}</p>
                         ${quantity > 1 ? `<p class="vbp-item-unite">${price.toFixed(2)}€ / pièce</p>` : ''}
                     </div>
                     <span class="product-total vbp-item-prix">${totalProduct.toFixed(2)}€</span>
@@ -806,12 +806,12 @@ function loadCart() {
                 <div class="vbp-item-bas">
                     <div class="vbp-qte">
                         ${quantity > 1
-                            ? `<button type="button" class="quantity-btn minus" data-id="${product.id}" aria-label="Retirer un article">−</button>`
-                            : `<button type="button" class="remove-btn" data-id="${product.id}" aria-label="Supprimer l'article">${poubelle}</button>`}
+                            ? `<button type="button" class="quantity-btn minus" data-id="${vbEsc(product.id)}" aria-label="Retirer un article">−</button>`
+                            : `<button type="button" class="remove-btn" data-id="${vbEsc(product.id)}" aria-label="Supprimer l'article">${poubelle}</button>`}
                         <span class="quantity-input">${quantity}</span>
-                        <button type="button" class="quantity-btn plus" data-id="${product.id}" aria-label="Ajouter un article">+</button>
+                        <button type="button" class="quantity-btn plus" data-id="${vbEsc(product.id)}" aria-label="Ajouter un article">+</button>
                     </div>
-                    <button type="button" class="remove-btn vbp-suppr" data-id="${product.id}">${poubelle}<span>Supprimer</span></button>
+                    <button type="button" class="remove-btn vbp-suppr" data-id="${vbEsc(product.id)}">${poubelle}<span>Supprimer</span></button>
                 </div>
             </div>
         `;
@@ -849,7 +849,7 @@ function updateSummary(subtotal, cart) {
     let total = 0;
 
     if (subtotal > 0) {
-        shipping = subtotalAfterDiscount >= 25 ? 0 : 5;
+        shipping = subtotalAfterDiscount >= 50 ? 0 : 5;
         total = subtotalAfterDiscount + shipping;
     }
 
@@ -862,10 +862,10 @@ function updateSummary(subtotal, cart) {
     if (remainingSpan && remainingSpan.parentElement) {
         if (subtotal === 0) {
             remainingSpan.parentElement.innerHTML = 'Ajoutez des articles pour profiter de la <span class="fw-bold text-success">livraison offerte</span>.';
-        } else if (subtotalAfterDiscount >= 25) {
+        } else if (subtotalAfterDiscount >= 50) {
             remainingSpan.parentElement.innerHTML = '🎉 Félicitations, vous profitez de la <span class="fw-bold text-success">livraison offerte</span> !';
         } else {
-            const diff = 25 - subtotalAfterDiscount;
+            const diff = 50 - subtotalAfterDiscount;
             remainingSpan.textContent = `${diff.toFixed(2)}€`;
         }
     }
@@ -1572,15 +1572,15 @@ document.addEventListener("DOMContentLoaded", () => {
       <button type="button" class="vbf-col-title" aria-expanded="false">BOUTIQUE<span>+</span></button>
       <div class="vbf-col-links">
         <a href="shop.html">Nouveautés</a>
-        <a href="shop.html">T-shirts</a>
-        <a href="shop.html">Sweats et joggings</a>
-        <a href="shop.html">Les sacs</a>
+        <a href="shop.html?cat=tshirts">T-shirts</a>
+        <a href="shop.html?cat=sweats">Sweats et vestes</a>
+        <a href="shop.html?cat=accessoires">Accessoires</a>
       </div>
     </div>
     <div class="vbf-col">
       <button type="button" class="vbf-col-title" aria-expanded="false">VARENBA<span>+</span></button>
       <div class="vbf-col-links">
-        <a href="localisation.html">Trouver un magasin</a>
+        <a href="aide.html#contact">Contact</a>
         <a href="cgu.html">Conditions générales</a>
         <a href="confidentialite.html">Confidentialité</a>
         <a href="#" data-cookies-open>Gérer les cookies</a>
